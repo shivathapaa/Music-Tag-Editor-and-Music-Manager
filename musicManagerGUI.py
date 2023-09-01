@@ -1,7 +1,7 @@
-
-# Got tired as if the library is not recoginized using cmd. Will check and fix soon.
+# Added relative path for Library
 import sys
-sys.path.append(r'C:\users\shiva\documents\musicManagerGUI\winenv\Lib\site-packages')
+import os
+sys.path.append(os.path.join(os.path.dirname(__file__), 'winenv\Lib\site-packages'))
 
 # Ignore above code, CODE STARTS HERE
 import os
@@ -232,6 +232,6 @@ class MusicCollectionManagerGUI:
 
 if __name__ == "__main__":
     root = ThemedTk(theme="arc") 
-    root.geometry("600x600") 
+    root.geometry("600x610") 
     app = MusicCollectionManagerGUI(root)
     app.run()
