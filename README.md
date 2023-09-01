@@ -1,6 +1,7 @@
-#Music Manager
+# Music Manager
 Hi folks!
-This is the GUI version for the music manager. This program helps to organize music in more efficient way.
+
+This is the GUI version (will update .exe soon) of the music manager. This program helps to organize music in a more efficient way.
 
 
 Will update README.md soon!
