@@ -1,9 +1,3 @@
-# Added relative path for Library
-import sys
-import os
-sys.path.append(os.path.join(os.path.dirname(__file__), 'winenv\Lib\site-packages'))
-
-# Ignore above code, CODE STARTS HERE
 import os
 import shutil
 import tkinter as tk

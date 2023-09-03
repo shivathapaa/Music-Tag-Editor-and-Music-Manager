@@ -1,1 +1,6 @@
-winenv/
+# Ignore virtual environment directories
+venv/
+env/
+virtualenv/
+.venv/
+myenv/
