@@ -1,7 +1,6 @@
 import os
 import sys
 # print(sys.path)
-sys.path.append(os.path.join(os.path.dirname(__file__), 'venv\Lib\site-packages'))
 import shutil
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
@@ -220,7 +219,7 @@ class MusicCollectionManagerGUI:
                 new_file_name = file
 
             artist_folder = os.path.join(self.renamed_music_folder, artist_name or "Unknown")
-            
+
             new_file_path = os.path.join(artist_folder, new_file_name)
 
             if os.path.exists(new_file_path):
