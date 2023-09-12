@@ -1,6 +1,5 @@
 import os
 import sys
-# print(sys.path)
 import shutil
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
@@ -75,16 +74,26 @@ class FilterMusic:
         if not os.path.exists(destination_folder):
             os.makedirs(destination_folder)
 
-        files = os.listdir(source_folder)
         feedback_message = ""
+        found_music = False
 
-        for file in files:
-            if file.endswith(file_extension):
-                source_path = os.path.join(source_folder, file)
-                destination_path = os.path.join(destination_folder, file)
+        for root, dirs, files in os.walk(source_folder):
+            for file in files:
+                if file.endswith(file_extension):
+                    found_music = True
+                    source_path = os.path.join(root, file)
+                    destination_path = os.path.join(destination_folder, file)
 
-                shutil.move(source_path, destination_path)
-                feedback_message += f"Moved file: {file}\n"
+                    if os.path.exists(source_path):
+                        shutil.move(source_path, destination_path)
+                        feedback_message += f"Moved file: {file}\n"
+                    else:
+                        feedback_message += f"Error: File not found: {file}\n"
+
+        if not found_music:
+            print('\nNo such file found!')
+            messagebox.showinfo("Info", "Source folder is empty,  Or,  there are no music files with the selected extenstions (mp3, m4a, and other).")
+            return
 
         feedback_message += "\n\nMusic files separated successfully."
 
@@ -177,11 +186,21 @@ class MusicCollectionManagerGUI:
         special_characters = r'[._()\[\]!@#$%^&*+=|;:"<>,?/\\-]+$'
 
         music_files = []
+        empty_dirs = []
+
         for root, dirs, files in os.walk(self.mb_music_folder):
+            if not dirs and not files:
+                empty_dirs.append(root)
             for file in files:
                 if file.endswith(('.flac', '.wav', '.mp3', '.WAV', '.Flac', '.MP3', '.FLAC', '.aif', '.m4a')):
                     music_files.append(os.path.join(root, file))
 
+
+        if not music_files and empty_dirs:
+            print('\nEmpty directories found!')
+            messagebox.showinfo("Info", "Source folder is empty. There are no music files to process.")
+            return
+        
         message = ""
 
         for file_path in music_files:
@@ -194,38 +213,38 @@ class MusicCollectionManagerGUI:
                 message += f"\n\nError: {str(e)} - {file_path}\n"
                 continue
 
-            # print(f'\n{tag.title}')
+            artist = tag.artist
+
+            if artist:
+                artists = [artist.strip() for artist in re.split(r'[,/]|(?:(?:ft|Ft|Feat|FEAT)\.?)|\&', artist)]
+            else:
+                artists = []
+
+            artist_name = artists[0] if artists else None
+
             if tag.title is not None and tag.title.strip() != "":
-                artist = tag.artist
-
-                if artist:
-                    artists = [artist.strip() for artist in re.split(r'[,/]|(?:(?:ft|Ft|Feat|FEAT)\.?)|\&', artist)]
-                else:
-                    artists = []
-
-                artist_name = artists[0] if artists else None
-
 
                 if artist_name:
                     artist_name = re.sub(special_characters, '', artist_name)
-
-                if artist_name:
                     new_file_name = f"{tag.title} - {artist_name}{os.path.splitext(file)[1]}"
                 else:
                     new_file_name = f"{tag.title}{os.path.splitext(file)[1]}"
 
             else:
-                artist_name = None
+                if artist_name:
+                    artist_name = "Unknown Title"
+                else:
+                    artist_name = "Unknown"
                 new_file_name = file
 
-            artist_folder = os.path.join(self.renamed_music_folder, artist_name or "Unknown")
-
+            artist_folder = os.path.join(self.renamed_music_folder, artist_name or "Unknown Artist")
+            
             new_file_path = os.path.join(artist_folder, new_file_name)
 
             if os.path.exists(new_file_path):
                 print(f"\nAlert: File '{new_file_name}' already exists in '{artist_folder}' and won't be moved.")
 
-                message += f"\n\nAlert: File '{new_file_name}' already exists in '{artist_folder}' and won't be moved.\n"
+                message += f"Alert: File '{new_file_name}' already exists in '{artist_folder}' and won't be moved.\n\n"
 
             else:
                 if not os.path.exists(artist_folder):
@@ -236,8 +255,9 @@ class MusicCollectionManagerGUI:
                 
                 message += f"Moved '{file}' to '{artist_folder}'.\n" if tag.title else f"\nMoved '{file}' to '{artist_folder}'. (Title is unavailable)\n"
 
-        message += "\n\nMusic files have been renamed and rearranged successfully!"
-        message += "\n\nIf folder is not empty, please check the 'Type' of the file!"
+        message += "\n\nIf source folder is not empty, please check the 'Type' of the file!"
+
+
 
         self.message_text.delete(1.0, "end")
         self.message_text.insert("end", message)
