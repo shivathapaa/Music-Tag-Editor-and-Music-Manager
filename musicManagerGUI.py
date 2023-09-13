@@ -1,5 +1,7 @@
 import os
 import sys
+# print(sys.path)
+sys.path.append(os.path.join(os.path.dirname(__file__), 'venv\Lib\site-packages'))
 import shutil
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
@@ -183,7 +185,9 @@ class MusicCollectionManagerGUI:
             messagebox.showerror("Error", "Please select both source and destination folders.")
             return
 
-        special_characters = r'[._()\[\]!@#$%^&*+=|;:"<>,?/\\-]+$'
+        special_characters = r'[._()\[\]!@#$%^&*+=|;:"<>,\'?/\\-]+$'
+        # For file name title error
+        special_characters_rename = r'[\\/:*?<>"|]' 
 
         music_files = []
         empty_dirs = []
@@ -230,6 +234,9 @@ class MusicCollectionManagerGUI:
                 else:
                     new_file_name = f"{tag.title}{os.path.splitext(file)[1]}"
 
+                # Remove special characters which alters renaming
+                new_file_name = re.sub(special_characters_rename, '', new_file_name)
+
             else:
                 if artist_name:
                     artist_name = "Unknown Title"
@@ -253,7 +260,7 @@ class MusicCollectionManagerGUI:
 
                 print(f"\nMoved '{file}' to '{artist_folder}'." if tag.title else f"Moved '{file}' to '{artist_folder}'. (Title is unavailable)")
                 
-                message += f"Moved '{file}' to '{artist_folder}'.\n" if tag.title else f"\nMoved '{file}' to '{artist_folder}'. (Title is unavailable)\n"
+                message += f"Moved '{file}' to '{artist_folder}'.\n" if tag.title else f"\nMoved '{file}' to '{artist_folder}'. (Title is unavailable)\n\n"
 
         message += "\n\nIf source folder is not empty, please check the 'Type' of the file!"
 
