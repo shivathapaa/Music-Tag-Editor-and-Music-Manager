@@ -1,0 +1,184 @@
+import os
+import shutil
+import re
+import tkinter as tk
+from tinytag import TinyTag
+from tkinter import ttk, filedialog, messagebox
+from ttkthemes import ThemedTk
+from filterMusic import FilterMusic
+
+class MusicCollectionManagerGUI:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Music Manager")
+        
+
+        self.mb_music_folder = ""
+        self.renamed_music_folder = ""
+
+        self.create_widgets()
+
+
+    def create_widgets(self):
+        tk.Label(self.root, text="Source Music Folder:").pack(pady=10)
+        self.mb_music_folder_frame = ttk.Frame(self.root)
+        self.mb_music_folder_frame.pack(fill="x", padx=10, pady=(0, 5))
+        self.mb_music_folder_entry = ttk.Entry(self.mb_music_folder_frame)
+        self.mb_music_folder_entry.pack(side="left", fill="x", expand=True, padx=(0, 5))
+        self.mb_music_folder_button = ttk.Button(self.mb_music_folder_frame, text="Select Folder", command=self.select_mb_music_folder)
+        self.mb_music_folder_button.pack(side="right")
+
+        tk.Label(self.root, text="Destination Folder:").pack()
+        self.renamed_music_folder_frame = ttk.Frame(self.root)
+        self.renamed_music_folder_frame.pack(fill="x", padx=10, pady=(0, 5))
+        self.renamed_music_folder_entry = ttk.Entry(self.renamed_music_folder_frame)
+        self.renamed_music_folder_entry.pack(side="left", fill="x", expand=True, padx=(0, 5))
+        self.renamed_music_folder_button = ttk.Button(self.renamed_music_folder_frame, text="Select Folder", command=self.select_renamed_music_folder)
+        self.renamed_music_folder_button.pack(side="right")
+
+        self.path_label = tk.Label(self.root, text="")
+        self.path_label.pack(pady=10)
+
+        self.process_button = ttk.Button(self.root, text="Click to rename and manage!", command=self.process_music_collection)
+        self.process_button.pack(pady=(10, 15))
+
+        self.message_text = tk.Text(self.root, wrap="word", height=8)
+        self.message_text.pack(fill="both", padx=10, pady=(0, 10))
+
+        self.clear_messages_button = ttk.Button(self.root, text="Clear Messages", command=self.clear_messages)
+        self.clear_messages_button.pack(padx=10, anchor="ne")
+
+        self.separate_music_button = ttk.Button(self.root, text="Filter Music", command=self.show_separate_music_dialog)
+        self.separate_music_button.pack(padx=15, pady=20, anchor="nw")
+
+        description_label_sec = tk.Label(self.root, wraplength=450, justify="center", text="It renames the music file with the format: 'Title - Artist.ext'. If the artist information is missing, it renames the file as 'Title.ext'. \nFor e.g., Artist: John Doe, Title: Beautiful, and Song File Name: beautiful_song.mp3. \nRenamed File: Beautiful Song - John Doe.mp3", font=("Helvetica", 9))
+        description_label_sec.pack(pady=5)
+
+        description_label = tk.Label(self.root, wraplength=400, justify="center", text="*Click the 'Filter Music' button to filter the .flac files form other (like mp3). \next -> extension*", font=("Helvetica", 8))
+        description_label.pack(pady=5)
+        
+
+
+    def select_mb_music_folder(self):
+        self.mb_music_folder = filedialog.askdirectory()
+        self.mb_music_folder_entry.delete(0, "end")
+        self.mb_music_folder_entry.insert(0, self.mb_music_folder)
+        self.update_path_label()
+
+
+    def select_renamed_music_folder(self):
+        self.renamed_music_folder = filedialog.askdirectory()
+        self.renamed_music_folder_entry.delete(0, "end")
+        self.renamed_music_folder_entry.insert(0, self.renamed_music_folder)
+        self.update_path_label()
+
+
+    def update_path_label(self):
+        source_text = f"Source: {self.mb_music_folder}"
+        destination_text = f"Destination: {self.renamed_music_folder}"
+        self.path_label.config(text=source_text + "\n" + destination_text)
+
+
+    def process_music_collection(self):
+        if not self.mb_music_folder or not self.renamed_music_folder:
+            messagebox.showerror("Error", "Please select both source and destination folders.")
+            return
+
+        special_characters = r'[._()\[\]!@#$%^&*+=|;:"<>,\'?/\\-]+$'
+        # For file name title error
+        special_characters_rename = r'[\\/:*?<>"|]' 
+
+        music_files = []
+        empty_dirs = []
+
+        for root, dirs, files in os.walk(self.mb_music_folder):
+            if not dirs and not files:
+                empty_dirs.append(root)
+            for file in files:
+                if file.endswith(('.flac', '.wav', '.mp3', '.WAV', '.Flac', '.MP3', '.FLAC', '.aif', '.m4a')):
+                    music_files.append(os.path.join(root, file))
+
+
+        if not music_files and empty_dirs:
+            print('\nEmpty directories found!')
+            messagebox.showinfo("Info", "Source folder is empty. There are no music files to process.")
+            return
+        
+        message = ""
+
+        for file_path in music_files:
+            file = os.path.basename(file_path)
+
+            try:
+                tag = TinyTag.get(file_path)
+            except Exception as e:
+                print(f"Error: {str(e)} - {file_path}")
+                message += f"\n\nError: {str(e)} - {file_path}\n"
+                continue
+
+            artist = tag.artist
+
+            if artist:
+                artists = [artist.strip() for artist in re.split(r'[,/]|(?:(?:ft|Ft|Feat|FEAT)\.?)|\&', artist)]
+            else:
+                artists = []
+
+            artist_name = artists[0] if artists else None
+
+            if tag.title is not None and tag.title.strip() != "":
+
+                if artist_name:
+                    artist_name = re.sub(special_characters, '', artist_name)
+                    new_file_name = f"{tag.title} - {artist_name}{os.path.splitext(file)[1]}"
+                else:
+                    new_file_name = f"{tag.title}{os.path.splitext(file)[1]}"
+
+                # Remove special characters which alters renaming
+                new_file_name = re.sub(special_characters_rename, '', new_file_name)
+
+            else:
+                if artist_name:
+                    artist_name = "Unknown Title"
+                else:
+                    artist_name = "Unknown"
+                new_file_name = file
+
+            artist_folder = os.path.join(self.renamed_music_folder, artist_name or "Unknown Artist")
+            
+            new_file_path = os.path.join(artist_folder, new_file_name)
+
+            if os.path.exists(new_file_path):
+                print(f"\nAlert: File '{new_file_name}' already exists in '{artist_folder}' and won't be moved.")
+
+                message += f"Alert: File '{new_file_name}' already exists in '{artist_folder}' and won't be moved.\n\n"
+
+            else:
+                if not os.path.exists(artist_folder):
+                    os.makedirs(artist_folder)
+                shutil.move(file_path, new_file_path)
+
+                print(f"\nMoved '{file}' to '{artist_folder}'." if tag.title else f"Moved '{file}' to '{artist_folder}'. (Title is unavailable)")
+                
+                message += f"Moved '{file}' to '{artist_folder}'.\n" if tag.title else f"Moved '{file}' to '{artist_folder}'. (Title is unavailable)\n"
+
+        message += "\n\nIf source folder is not empty, please check the 'Type' of the file!\nThis program supports '.flac', '.wav', '.mp3', '.WAV', '.Flac', '.MP3', '.FLAC', '.aif', '.m4a' file types."
+
+
+
+        self.message_text.delete(1.0, "end")
+        self.message_text.insert("end", message)
+
+    def clear_messages(self):
+        self.message_text.delete(1.0, "end")
+
+    def show_separate_music_dialog(self):
+        separate_dialog = FilterMusic(self.root)
+
+    def run(self):
+        self.root.mainloop()
+
+if __name__ == "__main__":
+    root = ThemedTk(theme="breeze")
+    root.geometry("600x630")
+    app = MusicCollectionManagerGUI(root)
+    app.run()
