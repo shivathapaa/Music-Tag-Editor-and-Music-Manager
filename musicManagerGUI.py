@@ -54,6 +54,10 @@ class FilterMusic:
         self.custom_extensions_entry.pack(side="left", padx=5)
         ttk.Button(custom_extensions_frame, text="Add", command=self.add_custom_extension).pack(side="left", padx=5)
 
+        # Add a "Delete" button
+        ttk.Button(custom_extensions_frame, text="Delete", command=self.delete_custom_extensions).pack(side="left", padx=5)
+
+
         # Add a placeholder text
         self.custom_extensions_entry.insert(0, "Add from here (e.g., mp3)")
 
@@ -101,7 +105,9 @@ class FilterMusic:
             extension = "." + extension if not extension.startswith(".") else extension
             self.custom_extensions.append(extension)
             self.custom_extensions_entry.delete(0, "end")
-            messagebox.showinfo("Info", f"Added extension: {extension}")
+            # messagebox.showinfo("Info", f"Added extension: {extension}")
+            # self.feedback_text.delete(1.0, "end")  # Clear existing messages
+            self.feedback_text.insert("end", "Added extension: \"" + extension + "\"\n") 
 
 
             # Update the selected extensions label
@@ -111,6 +117,11 @@ class FilterMusic:
         selected_extensions = ", ".join(self.custom_extensions)
         self.selected_extensions_label.config(text=f"Selected Extensions: {selected_extensions}")
 
+    def delete_custom_extensions(self):
+        self.custom_extensions = []  # Clear the list of custom extensions
+        self.update_selected_extensions_label()  # Update the label to show that extensions have been cleared
+        self.feedback_text.delete(1.0, "end")  # Clear existing messages
+        self.feedback_text.insert("end", "All extensions have been deleted.\n")  # Insert the message
 
 
     def separate_music(self):
@@ -144,10 +155,10 @@ class FilterMusic:
 
         if not found_music:
             print('\nNo such file found!')
-            messagebox.showinfo("Info", "Source folder is empty,  Or,  there are no music files with the selected extenstions (mp3, m4a, and other).")
+            messagebox.showinfo("Info", "Source folder is empty,  Or,  there are no music files with the selected extenstions.")
             return
 
-        feedback_message += "\n\Selected files separated successfully."
+        feedback_message += "\nSelected files separated successfully."
 
         self.feedback_text.delete(1.0, "end")  # Clear message
         self.feedback_text.insert("end", feedback_message)  # Display message
