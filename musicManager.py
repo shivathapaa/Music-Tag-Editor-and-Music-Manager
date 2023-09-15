@@ -20,12 +20,7 @@ class MusicCollectionManagerGUI:
 
 
     def create_widgets(self):
-        self.rename_format_label = tk.Label(self.root, text="Select Renaming Format:")
-        self.rename_format_label.pack(pady=5)
-        self.rename_format_combobox = ttk.Combobox(self.root, values=["Title - Artist", "Artist - Title", "Title"])
-        self.rename_format_combobox.pack(pady=5)
-        self.rename_format_combobox.set("Title - Artist")  # Set a default value
-        
+      
         tk.Label(self.root, text="Source Music Folder:").pack(pady=10)
         self.mb_music_folder_frame = ttk.Frame(self.root)
         self.mb_music_folder_frame.pack(fill="x", padx=10, pady=(0, 5))
@@ -45,23 +40,29 @@ class MusicCollectionManagerGUI:
         self.path_label = tk.Label(self.root, text="")
         self.path_label.pack(pady=10)
 
+        self.rename_format_label = tk.Label(self.root, text="Select File Renaming Format:")
+        self.rename_format_label.pack(pady=5)
+        self.rename_format_combobox = ttk.Combobox(self.root, values=["Title", "Title - Artist", "Artist - Title", "Title - Album", "Title - Album Artist"])
+        self.rename_format_combobox.pack(pady=(3, 12))
+        self.rename_format_combobox.set("Title - Artist")  # Set a default value
+
         self.process_button = ttk.Button(self.root, text="Click to rename and manage!", command=self.process_music_collection)
         self.process_button.pack(pady=(10, 15))
 
-        self.message_text = tk.Text(self.root, wrap="word", height=8)
+        self.message_text = tk.Text(self.root, wrap="word", height=7)
         self.message_text.pack(fill="both", padx=10, pady=(0, 10))
 
         self.clear_messages_button = ttk.Button(self.root, text="Clear Messages", command=self.clear_messages)
         self.clear_messages_button.pack(padx=10, anchor="ne")
 
         self.separate_music_button = ttk.Button(self.root, text="Filter Music", command=self.show_separate_music_dialog)
-        self.separate_music_button.pack(padx=15, pady=20, anchor="nw")
+        self.separate_music_button.pack(padx=15, pady=15, anchor="nw")
 
-        description_label_sec = tk.Label(self.root, wraplength=450, justify="center", text="It renames the music file with the format: 'Title - Artist.ext'. If the artist information is missing, it renames the file as 'Title.ext'. \nFor e.g., Artist: John Doe, Title: Beautiful, and Song File Name: beautiful_song.mp3. \nRenamed File: Beautiful Song - John Doe.mp3", font=("Helvetica", 9))
-        description_label_sec.pack(pady=5)
+        description_label_sec = tk.Label(self.root, wraplength=550, justify="center", text="It renames the music file with the format you selected. If the required information is missing, it renames the file as 'NoChange.ext'. \nFor e.g., Artist: John Doe,   Title: -- ,   and File Name: beautiful_song.mp3. \nRenamed File: beautiful_song.mp3\n For more info visit:\nhttps://github.com/shivathapaa/GUI-for-Music-Manager", font=("Helvetica", 9))
+        description_label_sec.pack(pady=2)
 
-        description_label = tk.Label(self.root, wraplength=400, justify="center", text="*Click the 'Filter Music' button to filter the .flac files form other (like mp3). \next -> extension*", font=("Helvetica", 8))
-        description_label.pack(pady=5)
+        description_label = tk.Label(self.root, wraplength=500, justify="center", text="*Click the 'Filter Music' button to filter the files.*\n", font=("Helvetica", 7))
+        description_label.pack(pady=2)
         
 
 
@@ -96,6 +97,8 @@ class MusicCollectionManagerGUI:
 
         music_files = []
         empty_dirs = []
+        counter = 0
+        alert_already_exist = 0
 
         for root, dirs, files in os.walk(self.mb_music_folder):
             if not dirs and not files:
@@ -126,13 +129,21 @@ class MusicCollectionManagerGUI:
                 continue
 
             artist = tag.artist
+            album = tag.album
+            album_artist = tag.albumartist
 
             if artist:
                 artists = [artist.strip() for artist in re.split(r'[,/]|(?:(?:ft|Ft|Feat|FEAT)\.?)|\&', artist)]
             else:
                 artists = []
 
+            if album_artist:
+                album_artists = [album_artist.strip() for album_artist in re.split(r'[,/]|(?:(?:ft|Ft|Feat|FEAT)\.?)|\&', album_artist)]
+            else:
+                album_artists = []
+
             artist_name = artists[0] if artists else None
+            album_artist_name = album_artists[0] if album_artists else None
 
             if tag.title is not None and tag.title.strip() != "":
                 if selected_format == "Title - Artist" and artist_name:
@@ -143,6 +154,14 @@ class MusicCollectionManagerGUI:
                     title = re.sub(special_characters, '', tag.title)
                     artist_name = re.sub(special_characters, '', artist_name)
                     new_file_name = f"{artist_name} - {title}{os.path.splitext(file)[1]}"
+                elif selected_format == "Title - Album Artist" and album_artist_name:
+                    title = re.sub(special_characters, '', tag.title)
+                    album_artist_name = re.sub(special_characters, '', album_artist_name)
+                    new_file_name = f"{title} - {album_artist_name}{os.path.splitext(file)[1]}"
+                elif selected_format == "Title - Album" and album:
+                    title = re.sub(special_characters, '', tag.title)
+                    album = re.sub(special_characters, '', album)
+                    new_file_name = f"{title} - {album}{os.path.splitext(file)[1]}"
                 else:
                     # new_file_name = re.sub(special_characters, '', tag.title) + os.path.splitext(file)[1]
                     new_file_name = f"{tag.title}{os.path.splitext(file)[1]}"
@@ -162,22 +181,27 @@ class MusicCollectionManagerGUI:
             new_file_path = os.path.join(artist_folder, new_file_name)
 
             if os.path.exists(new_file_path):
+                alert_already_exist += 1
+
                 print(f"\nAlert: File '{new_file_name}' already exists in '{artist_folder}' and won't be moved.")
 
-                message += f"Alert: File '{new_file_name}' already exists in '{artist_folder}' and won't be moved.\n\n"
+                message += f"Alert: File '{new_file_name}' already exists in '{artist_folder}' and won't be moved.\n"
 
             else:
                 if not os.path.exists(artist_folder):
                     os.makedirs(artist_folder)
                 shutil.move(file_path, new_file_path)
 
+                counter += 1
+
                 print(f"\nMoved '{file}' to '{artist_folder}'." if tag.title else f"Moved '{file}' to '{artist_folder}'. (Title is unavailable)")
                 
                 message += f"Moved '{file}' to '{artist_folder}'.\n" if tag.title else f"Moved '{file}' to '{artist_folder}'. (Title is unavailable)\n"
 
+        # counting = counter
+        message += f"\n\nTotal files managed: '{counter}'."
+        message += f"\nFile already exitsts in destination: '{alert_already_exist}'."
         message += "\n\nIf source folder is not empty, please check the 'Type' of the file!\nThis program supports '.flac', '.wav', '.mp3', '.WAV', '.Flac', '.MP3', '.FLAC', '.aif', '.m4a' file types."
-
-
 
         self.message_text.delete(1.0, "end")
         self.message_text.insert("end", message)
@@ -193,6 +217,6 @@ class MusicCollectionManagerGUI:
 
 if __name__ == "__main__":
     root = ThemedTk(theme="breeze")
-    root.geometry("600x630")
+    root.geometry("600x660")
     app = MusicCollectionManagerGUI(root)
     app.run()

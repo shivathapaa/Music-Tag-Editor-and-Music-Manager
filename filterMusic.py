@@ -40,26 +40,22 @@ class FilterMusic:
         self.destination_folder_entry.pack(side="left", fill="x", expand=True, padx=(0, 5))
         ttk.Button(self.destination_folder_frame, text="Select Folder", command=self.select_destination_folder).pack(side="right")
 
-        # Create a label, entry, and button for custom extensions
         custom_extensions_frame = ttk.Frame(self.dialog)
         custom_extensions_frame.pack(fill="x", padx=10, pady=(0, 5))
 
         tk.Label(custom_extensions_frame, text="Add extensions to filter:").pack(side="left")
-        self.custom_extensions_entry = Entry(custom_extensions_frame, width=25)  # Set width to 5 characters
+        self.custom_extensions_entry = Entry(custom_extensions_frame, width=25)
         self.custom_extensions_entry.pack(side="left", padx=5)
         ttk.Button(custom_extensions_frame, text="Add", command=self.add_custom_extension).pack(side="left", padx=5)
 
-        # Add a "Delete" button
         ttk.Button(custom_extensions_frame, text="Delete", command=self.delete_custom_extensions).pack(side="left", padx=5)
 
 
-        # Add a placeholder text
+        #placeholder text
         self.custom_extensions_entry.insert(0, "Add from here (e.g., mp3)")
 
-        # Bind a function to remove the placeholder when the entry is clicked
         self.custom_extensions_entry.bind("<FocusIn>", self.remove_placeholder)
 
-        # Create a label to display selected extensions
         self.selected_extensions_label = tk.Label(self.dialog, text="", wraplength=420, font=("Helvetica", 9))
         self.selected_extensions_label.pack(padx=10, pady=(10, 5))
 
@@ -88,24 +84,18 @@ class FilterMusic:
         self.destination_folder.set(folder)
 
     def remove_placeholder(self, event):
-        # Remove the placeholder text when the entry is clicked
         if self.custom_extensions_entry.get() == "Add from here (e.g., mp3)":
             self.custom_extensions_entry.delete(0, "end")
-            self.custom_extensions_entry.config(fg="black")  # Change text color to black
+            self.custom_extensions_entry.config(fg="black")
     
     def add_custom_extension(self):
         extension = self.custom_extensions_entry.get().strip()
         if extension and extension not in self.custom_extensions:
-            # Append a period to the extension
             extension = "." + extension if not extension.startswith(".") else extension
             self.custom_extensions.append(extension)
             self.custom_extensions_entry.delete(0, "end")
-            # messagebox.showinfo("Info", f"Added extension: {extension}")
-            # self.feedback_text.delete(1.0, "end")  # Clear existing messages
             self.feedback_text.insert("end", "Added extension: \"" + extension + "\"\n") 
 
-
-            # Update the selected extensions label
             self.update_selected_extensions_label()
 
     def update_selected_extensions_label(self):
@@ -113,15 +103,17 @@ class FilterMusic:
         self.selected_extensions_label.config(text=f"Selected Extensions: {selected_extensions}")
 
     def delete_custom_extensions(self):
-        self.custom_extensions = []  # Clear the list of custom extensions
-        self.update_selected_extensions_label()  # Update the label to show that extensions have been cleared
-        self.feedback_text.delete(1.0, "end")  # Clear existing messages
-        self.feedback_text.insert("end", "All extensions have been deleted.\n")  # Insert the message
+        self.custom_extensions = []  
+        self.update_selected_extensions_label() 
+        self.feedback_text.delete(1.0, "end")
+        self.feedback_text.insert("end", "All extensions have been deleted.\n")
 
 
     def separate_music(self):
         source_folder = self.source_folder.get()
         destination_folder = self.destination_folder.get()
+
+        counter = 0
 
         if not source_folder or not destination_folder:
             messagebox.showerror("Error", "Please select both source and destination folders.")
@@ -145,6 +137,7 @@ class FilterMusic:
                     if os.path.exists(source_path):
                         shutil.move(source_path, destination_path)
                         feedback_message += f"Moved file: {file}\n"
+                        counter += 1
                     else:
                         feedback_message += f"Error: File not found: {file}\n"
 
@@ -154,6 +147,7 @@ class FilterMusic:
             return
 
         feedback_message += "\nSelected files separated successfully.\n"
+        feedback_message += f"Totla files moved: '{counter}'."
 
         self.feedback_text.delete(1.0, "end")  # Clear message
         self.feedback_text.insert("end", feedback_message)  # Display message
