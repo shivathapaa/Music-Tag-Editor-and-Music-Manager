@@ -20,6 +20,12 @@ class MusicCollectionManagerGUI:
 
 
     def create_widgets(self):
+        self.rename_format_label = tk.Label(self.root, text="Select Renaming Format:")
+        self.rename_format_label.pack(pady=5)
+        self.rename_format_combobox = ttk.Combobox(self.root, values=["Title - Artist", "Artist - Title", "Title"])
+        self.rename_format_combobox.pack(pady=5)
+        self.rename_format_combobox.set("Title - Artist")  # Set a default value
+        
         tk.Label(self.root, text="Source Music Folder:").pack(pady=10)
         self.mb_music_folder_frame = ttk.Frame(self.root)
         self.mb_music_folder_frame.pack(fill="x", padx=10, pady=(0, 5))
@@ -84,7 +90,7 @@ class MusicCollectionManagerGUI:
             messagebox.showerror("Error", "Please select both source and destination folders.")
             return
 
-        special_characters = r'[._()\[\]!@#$%^&*+=|;:"<>,\'?/\\-]+$'
+        special_characters = r'[._\[\]!@#$%^&*+=|;:"<>,\'?/\\-]+$'
         # For file name title error
         special_characters_rename = r'[\\/:*?<>"|]' 
 
@@ -106,6 +112,9 @@ class MusicCollectionManagerGUI:
         
         message = ""
 
+        # Get the selected renaming format
+        selected_format = self.rename_format_combobox.get()
+
         for file_path in music_files:
             file = os.path.basename(file_path)
 
@@ -126,21 +135,26 @@ class MusicCollectionManagerGUI:
             artist_name = artists[0] if artists else None
 
             if tag.title is not None and tag.title.strip() != "":
-
-                if artist_name:
+                if selected_format == "Title - Artist" and artist_name:
+                    title = re.sub(special_characters, '', tag.title)
                     artist_name = re.sub(special_characters, '', artist_name)
-                    new_file_name = f"{tag.title} - {artist_name}{os.path.splitext(file)[1]}"
+                    new_file_name = f"{title} - {artist_name}{os.path.splitext(file)[1]}"
+                elif selected_format == "Artist - Title" and artist_name:
+                    title = re.sub(special_characters, '', tag.title)
+                    artist_name = re.sub(special_characters, '', artist_name)
+                    new_file_name = f"{artist_name} - {title}{os.path.splitext(file)[1]}"
                 else:
+                    # new_file_name = re.sub(special_characters, '', tag.title) + os.path.splitext(file)[1]
                     new_file_name = f"{tag.title}{os.path.splitext(file)[1]}"
-
+                
                 # Remove special characters which alters renaming
                 new_file_name = re.sub(special_characters_rename, '', new_file_name)
-
             else:
                 if artist_name:
                     artist_name = "Unknown Title"
                 else:
                     artist_name = "Unknown"
+
                 new_file_name = file
 
             artist_folder = os.path.join(self.renamed_music_folder, artist_name or "Unknown Artist")
