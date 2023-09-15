@@ -10,8 +10,8 @@ class FilterMusic:
         self.custom_extensions = []
 
         self.dialog = ThemedTk(theme="breeze")
-        self.dialog.title("Filter Music")
-        self.dialog.geometry("550x550")
+        self.dialog.title("Filter Files")
+        self.dialog.geometry("550x600")
 
         self.source_folder = tk.StringVar()
         self.destination_folder = tk.StringVar()
@@ -47,7 +47,7 @@ class FilterMusic:
 
 
         #placeholder text
-        self.custom_extensions_entry.insert(0, "Add from here (e.g., mp3)")
+        self.custom_extensions_entry.insert(0, "Add here (e.g., mp3, txt)")
 
         self.custom_extensions_entry.bind("<FocusIn>", self.remove_placeholder)
 
@@ -55,7 +55,7 @@ class FilterMusic:
         self.selected_extensions_label.pack(padx=10, pady=(10, 5))
 
 
-        ttk.Button(self.dialog, text="Click to Filter Music", command=self.separate_music).pack(pady=(15, 20)) 
+        ttk.Button(self.dialog, text="Click to Filter Files", command=self.separate_music).pack(pady=(15, 20)) 
 
         self.feedback_text = tk.Text(self.dialog, wrap="word", height=8)
         self.feedback_text.pack(fill="both", padx=10, pady=5)
@@ -65,8 +65,11 @@ class FilterMusic:
         self.clear_feedback_button.pack(padx=10, pady=(0, 30))  
         clear_feedback_frame.pack(anchor="ne") 
         
-        description_label = tk.Label(self.dialog, wraplength=400, justify="center", text="'Filter Music' button filters the selected extension files from other files present in source folder.", font=("Helvetica", 8))
-        description_label.pack(pady=8)
+        description_label = tk.Label(self.dialog, wraplength=400, justify="center", text="'Filter Files' button filters the selected extension files from other files present in source folder.", font=("Helvetica", 8))
+        description_label.pack(pady=5)
+
+        description_label = tk.Label(self.dialog, wraplength=400, justify="center", text="By default, there is no extension selected.\nAdd extensions without period (.), and add single extension at a time, like, flac or png or mp4 etc.", font=("Helvetica", 9))
+        description_label.pack(pady=(0, 5))
 
 
     def select_source_folder(self):
@@ -79,7 +82,7 @@ class FilterMusic:
         self.destination_folder.set(folder)
 
     def remove_placeholder(self, event):
-        if self.custom_extensions_entry.get() == "Add from here (e.g., mp3)":
+        if self.custom_extensions_entry.get() == "Add here (e.g., mp3, txt)":
             self.custom_extensions_entry.delete(0, "end")
             self.custom_extensions_entry.config(fg="black")
     
@@ -142,7 +145,6 @@ class FilterMusic:
 
                     self.feedback_text.insert("end", feedback_message)
                     self.feedback_text.see("end")
-                    self.parent.update_idletasks()
 
         if not found_music:
             print('\nNo such file found!')

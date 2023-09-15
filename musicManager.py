@@ -46,6 +46,13 @@ class MusicCollectionManagerGUI:
         self.rename_format_combobox.pack(pady=(3, 12))
         self.rename_format_combobox.set("Title - Artist")  # Set a default value
 
+        self.folder_naming_label = tk.Label(self.root, text="Select Folder Naming:")
+        self.folder_naming_label.pack(pady=5)
+        self.folder_naming_combobox = ttk.Combobox(self.root, values=["Album", "Album Artist", "Artist"])
+        self.folder_naming_combobox.pack(pady=(3, 12))
+        self.folder_naming_combobox.set("Artist")  # Set a default value
+
+
         self.process_button = ttk.Button(self.root, text="Click to rename and manage!", command=self.process_music_collection)
         self.process_button.pack(pady=(10, 15))
 
@@ -91,9 +98,9 @@ class MusicCollectionManagerGUI:
             messagebox.showerror("Error", "Please select both source and destination folders.")
             return
 
-        special_characters = r'[._\[\]!@#$%^&*+=|;:"<>,\'?/\\-]+$'
-        # For file name title error
+        special_characters = r'[._\[\]!@#$%^&*+=|;:"<>,\'?/\s\-]+$'
         special_characters_rename = r'[\\/:*?<>"|]' 
+        combined_pattern = f"{special_characters}|{special_characters_rename}"
 
         music_files = []
         empty_dirs = []
@@ -115,8 +122,8 @@ class MusicCollectionManagerGUI:
         
         message = ""
 
-        # Get the selected renaming format
         selected_format = self.rename_format_combobox.get()
+        selected_folder_naming = self.folder_naming_combobox.get()
 
         for file_path in music_files:
             file = os.path.basename(file_path)
@@ -147,27 +154,25 @@ class MusicCollectionManagerGUI:
 
             if tag.title is not None and tag.title.strip() != "":
                 if selected_format == "Title - Artist" and artist_name:
-                    title = re.sub(special_characters, '', tag.title)
-                    artist_name = re.sub(special_characters, '', artist_name)
+                    title = re.sub(combined_pattern, '', tag.title)
+                    artist_name = re.sub(combined_pattern, '', artist_name)
                     new_file_name = f"{title} - {artist_name}{os.path.splitext(file)[1]}"
                 elif selected_format == "Artist - Title" and artist_name:
-                    title = re.sub(special_characters, '', tag.title)
-                    artist_name = re.sub(special_characters, '', artist_name)
+                    title = re.sub(combined_pattern, '', tag.title)
+                    artist_name = re.sub(combined_pattern, '', artist_name)
                     new_file_name = f"{artist_name} - {title}{os.path.splitext(file)[1]}"
                 elif selected_format == "Title - Album Artist" and album_artist_name:
-                    title = re.sub(special_characters, '', tag.title)
-                    album_artist_name = re.sub(special_characters, '', album_artist_name)
+                    title = re.sub(combined_pattern, '', tag.title)
+                    album_artist_name = re.sub(combined_pattern, '', album_artist_name)
                     new_file_name = f"{title} - {album_artist_name}{os.path.splitext(file)[1]}"
-                elif selected_format == "Title - Album" and album:
-                    title = re.sub(special_characters, '', tag.title)
-                    album = re.sub(special_characters, '', album)
+                elif selected_format == "Title - Album" and tag.album is not None and tag.album.strip() != "":
+                    title = re.sub(combined_pattern, '', tag.title)
+                    album = re.sub(combined_pattern, '', album)
                     new_file_name = f"{title} - {album}{os.path.splitext(file)[1]}"
                 else:
-                    # new_file_name = re.sub(special_characters, '', tag.title) + os.path.splitext(file)[1]
                     new_file_name = f"{tag.title}{os.path.splitext(file)[1]}"
                 
-                # Remove special characters which alters renaming
-                new_file_name = re.sub(special_characters_rename, '', new_file_name)
+                new_file_name = re.sub(combined_pattern, '', new_file_name)
             else:
                 if artist_name:
                     artist_name = "Unknown Title"
@@ -176,7 +181,14 @@ class MusicCollectionManagerGUI:
 
                 new_file_name = file
 
-            artist_folder = os.path.join(self.renamed_music_folder, artist_name or "Unknown Artist")
+            if selected_folder_naming == "Album" and tag.album is not None and tag.album.strip() != "":
+                album = re.sub(combined_pattern, '', album)
+                artist_folder = os.path.join(self.renamed_music_folder, album)
+            elif selected_folder_naming == "Album Artist" and album_artist_name:
+                album_artist_name = re.sub(combined_pattern, '', album_artist_name)
+                artist_folder = os.path.join(self.renamed_music_folder, album_artist_name)
+            else:
+                artist_folder = os.path.join(self.renamed_music_folder, artist_name or "Unknown Artist")
             
             new_file_path = os.path.join(artist_folder, new_file_name)
 
@@ -198,13 +210,17 @@ class MusicCollectionManagerGUI:
                 
                 message += f"Moved '{file}' to '{artist_folder}'.\n" if tag.title else f"Moved '{file}' to '{artist_folder}'. (Title is unavailable)\n"
 
+                self.message_text.insert("end", message)
+                self.message_text.see("end")    
+
         # counting = counter
-        message += f"\n\nTotal files managed: '{counter}'."
+        message += f"\nTotal files managed: '{counter}'."
         message += f"\nFile already exitsts in destination: '{alert_already_exist}'."
         message += "\n\nIf source folder is not empty, please check the 'Type' of the file!\nThis program supports '.flac', '.wav', '.mp3', '.WAV', '.Flac', '.MP3', '.FLAC', '.aif', '.m4a' file types."
 
         self.message_text.delete(1.0, "end")
         self.message_text.insert("end", message)
+        self.message_text.see("end")
 
     def clear_messages(self):
         self.message_text.delete(1.0, "end")
