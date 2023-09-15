@@ -210,7 +210,7 @@ class MusicCollectionManagerGUI:
         self.message_text.delete(1.0, "end")
 
     def show_separate_music_dialog(self):
-        separate_dialog = FilterMusic(self.root)
+        separate_dialog = FilterMusic()
 
     def run(self):
         self.root.mainloop()

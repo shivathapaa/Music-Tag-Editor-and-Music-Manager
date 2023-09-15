@@ -6,17 +6,12 @@ from ttkthemes import ThemedTk
 from tkinter import Entry, Button
 
 class FilterMusic:
-    def __init__(self, parent):
-        self.parent = parent
+    def __init__(self):
         self.custom_extensions = []
-        self.dialog = tk.Toplevel(parent)
 
+        self.dialog = ThemedTk(theme="breeze")
         self.dialog.title("Filter Music")
         self.dialog.geometry("550x550")
-
-        self.dialog.transient(parent)
-
-
 
         self.source_folder = tk.StringVar()
         self.destination_folder = tk.StringVar()
@@ -114,6 +109,7 @@ class FilterMusic:
         destination_folder = self.destination_folder.get()
 
         counter = 0
+        file_already_exist = 0
 
         if not source_folder or not destination_folder:
             messagebox.showerror("Error", "Please select both source and destination folders.")
@@ -133,13 +129,20 @@ class FilterMusic:
                     found_music = True
                     source_path = os.path.join(root, file)
                     destination_path = os.path.join(destination_folder, file)
+                    print(source_path)
+                    print(destination_path)
 
-                    if os.path.exists(source_path):
+                    if os.path.exists(destination_path):
+                        file_already_exist += 1
+                        feedback_message += f"Skipped file (already exists): {file}\n"
+                    else:
                         shutil.move(source_path, destination_path)
                         feedback_message += f"Moved file: {file}\n"
                         counter += 1
-                    else:
-                        feedback_message += f"Error: File not found: {file}\n"
+
+                    self.feedback_text.insert("end", feedback_message)
+                    self.feedback_text.see("end")
+                    self.parent.update_idletasks()
 
         if not found_music:
             print('\nNo such file found!')
@@ -147,18 +150,23 @@ class FilterMusic:
             return
 
         feedback_message += "\nSelected files separated successfully.\n"
-        feedback_message += f"Totla files moved: '{counter}'."
+        feedback_message += f"Total files moved: '{counter}'.\n"
+        feedback_message += f"No. of Skipped file (already exists): '{file_already_exist}'.\n"
+
 
         self.feedback_text.delete(1.0, "end")  # Clear message
         self.feedback_text.insert("end", feedback_message)  # Display message
+        self.feedback_text.see("end")
 
 
     def clear_feedback(self):
         self.feedback_text.delete(1.0, "end")
 
 
+    def run(self):
+        self.dialog.mainloop()
+
+
 if __name__ == "__main__":
-    root = ThemedTk(theme="breeze")
-    root.geometry("600x630")
-    app = FilterMusic(root)
-    root.mainloop()
+    app = FilterMusic()
+    app.run()
