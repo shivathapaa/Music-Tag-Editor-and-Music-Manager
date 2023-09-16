@@ -38,20 +38,26 @@ class MusicCollectionManagerGUI:
         self.renamed_music_folder_button.pack(side="right")
 
         self.path_label = tk.Label(self.root, text="")
-        self.path_label.pack(pady=10)
+        self.path_label.pack(pady=(5, 10))
 
-        self.rename_format_label = tk.Label(self.root, text="Select File Renaming Format:")
-        self.rename_format_label.pack(pady=5)
-        self.rename_format_combobox = ttk.Combobox(self.root, values=["Title", "Title - Artist", "Artist - Title", "Title - Album", "Title - Album Artist"])
-        self.rename_format_combobox.pack(pady=(3, 12))
-        self.rename_format_combobox.set("Title - Artist")  # Set a default value
+        # for labels
+        labels_frame = ttk.Frame(self.root)
+        labels_frame.pack(fill="x", padx=10, pady=(0, 5))
 
-        self.folder_naming_label = tk.Label(self.root, text="Select Folder Naming:")
-        self.folder_naming_label.pack(pady=5)
-        self.folder_naming_combobox = ttk.Combobox(self.root, values=["Album", "Album Artist", "Artist"])
-        self.folder_naming_combobox.pack(pady=(3, 12))
-        self.folder_naming_combobox.set("Artist")  # Set a default value
+        tk.Label(labels_frame, text="Select File Renaming Format:").pack(side="left", anchor="w",  padx=(100, 5))
+        tk.Label(labels_frame, text="Select Folder Naming Format:").pack(side="right", anchor="e",  padx=(5, 100))
 
+        # for dropdown button
+        combobox_frame = ttk.Frame(self.root)
+        combobox_frame.pack(fill="x", padx=10, pady=(0, 12))
+
+        self.rename_format_combobox = ttk.Combobox(combobox_frame, values=["Title", "Title - Artist", "Artist - Title", "Title - Album", "Title - Album Artist"], state="readonly")
+        self.rename_format_combobox.pack(side="left", padx=(107, 5))
+        self.rename_format_combobox.set("Title - Artist")
+
+        self.folder_naming_combobox = ttk.Combobox(combobox_frame, values=["Album", "Album Artist", "Artist"], state="readonly")
+        self.folder_naming_combobox.pack(side="right", padx=(5, 110))
+        self.folder_naming_combobox.set("Artist")
 
         self.process_button = ttk.Button(self.root, text="Click to rename and manage!", command=self.process_music_collection)
         self.process_button.pack(pady=(10, 15))
