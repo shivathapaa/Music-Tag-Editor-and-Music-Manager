@@ -73,13 +73,30 @@ class FilterMusic:
 
 
     def select_source_folder(self):
-        folder = filedialog.askdirectory()
+        # folder = filedialog.askdirectory()
+        folder = self.get_directory_dialog()
         self.source_folder.set(folder)
+        self.source_folder_entry.delete(0, "end")
+        self.source_folder_entry.insert(0, folder)
+        # self.dialog.focus_force()
 
 
     def select_destination_folder(self):
-        folder = filedialog.askdirectory()
+        # folder = filedialog.askdirectory()
+        folder = self.get_directory_dialog()
         self.destination_folder.set(folder)
+        self.destination_folder_entry.delete(0, "end")
+        self.destination_folder_entry.insert(0, folder)
+        # self.dialog.focus_force()
+
+
+    def get_directory_dialog(self):
+        top = tk.Toplevel(self.dialog)
+        top.withdraw()  # Hide the top-level window
+        folder = filedialog.askdirectory(parent=top)
+        top.destroy()  # Close the top-level window
+        return folder
+    
 
     def remove_placeholder(self, event):
         if self.custom_extensions_entry.get() == "Add here (e.g., mp3, txt)":
@@ -115,7 +132,7 @@ class FilterMusic:
         file_already_exist = 0
 
         if not source_folder or not destination_folder:
-            messagebox.showerror("Error", "Please select both source and destination folders.")
+            self.show_error_message("Error", "Please select both source and destination folders.")
             return
 
         file_extensions = tuple(self.custom_extensions)
@@ -149,7 +166,7 @@ class FilterMusic:
 
         if not found_music:
             print('\nNo such file found!')
-            messagebox.showinfo("Info", "Source folder is empty,  Or,  there are no music files with the selected extenstions.")
+            self.show_info_message("Info", "Source folder is empty,  Or,  there are no music files with the selected extenstions.")
             return
 
         feedback_message += "\nSelected files separated successfully.\n"
@@ -161,6 +178,17 @@ class FilterMusic:
         self.feedback_text.insert("end", feedback_message)  # Display message
         self.feedback_text.see("end")
 
+    def show_info_message(self, title, message):
+        top = tk.Toplevel(self.dialog)
+        top.withdraw()  # Hide the top-level window
+        messagebox.showinfo(title, message, parent=top)
+        top.destroy()  # Close the top-level window
+
+    def show_error_message(self, title, message):
+        top = tk.Toplevel(self.dialog)
+        top.withdraw()
+        messagebox.showerror(title, message, parent=top)
+        top.destroy()
 
     def clear_feedback(self):
         self.feedback_text.delete(1.0, "end")
