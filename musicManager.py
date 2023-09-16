@@ -44,19 +44,25 @@ class MusicCollectionManagerGUI:
         labels_frame = ttk.Frame(self.root)
         labels_frame.pack(fill="x", padx=10, pady=(0, 5))
 
-        tk.Label(labels_frame, text="Select File Renaming Format:").pack(side="left", anchor="w",  padx=(100, 5))
-        tk.Label(labels_frame, text="Select Folder Naming Format:").pack(side="right", anchor="e",  padx=(5, 100))
+        tk.Label(labels_frame, text="Select File Renaming Format:").pack(side="left", anchor="w",  padx=(5, 5))
+        tk.Label(labels_frame, text="Select File Name Separator:").pack(side="left", anchor="e",  padx=(21, 15))
+        tk.Label(labels_frame, text="Select Folder Naming Format:").pack(side="left", anchor="e",  padx=(7, 5))
 
         # for dropdown button
         combobox_frame = ttk.Frame(self.root)
         combobox_frame.pack(fill="x", padx=10, pady=(0, 12))
 
-        self.rename_format_combobox = ttk.Combobox(combobox_frame, values=["Title", "Title - Artist", "Artist - Title", "Title - Album", "Title - Album Artist"], state="readonly")
-        self.rename_format_combobox.pack(side="left", padx=(107, 5))
+        self.rename_format_combobox = ttk.Combobox(combobox_frame, values=["Title", "Title - Artist", "Artist - Title", "Title - Album", "Title - Album Artist"], width=18, state="readonly")
+        self.rename_format_combobox.pack(side="left", padx=(16, 5))
         self.rename_format_combobox.set("Title - Artist")
 
-        self.folder_naming_combobox = ttk.Combobox(combobox_frame, values=["Album", "Album Artist", "Artist"], state="readonly")
-        self.folder_naming_combobox.pack(side="right", padx=(5, 110))
+        # Add this code in the create_widgets method, after the existing combo boxes.
+        self.separator_combobox = ttk.Combobox(combobox_frame, values=["Hyphen: Name - Name", "Bracket: Name (Name)"], width=20, state="readonly")
+        self.separator_combobox.pack(side="left", padx=(43, 13))
+        self.separator_combobox.set("Hyphen: Name - Name")  # Set the default separator to hyphen
+
+        self.folder_naming_combobox = ttk.Combobox(combobox_frame, values=["Album", "Album Artist", "Artist"], state="readonly") #, width=9
+        self.folder_naming_combobox.pack(side="left", padx=(18, 10))
         self.folder_naming_combobox.set("Artist")
 
         self.process_button = ttk.Button(self.root, text="Click to rename and manage!", command=self.process_music_collection)
@@ -130,6 +136,7 @@ class MusicCollectionManagerGUI:
 
         selected_format = self.rename_format_combobox.get()
         selected_folder_naming = self.folder_naming_combobox.get()
+        selected_separator = self.separator_combobox.get()
 
         for file_path in music_files:
             file = os.path.basename(file_path)
@@ -158,23 +165,38 @@ class MusicCollectionManagerGUI:
             artist_name = artists[0] if artists else None
             album_artist_name = album_artists[0] if album_artists else None
 
+
             if tag.title is not None and tag.title.strip() != "":
                 if selected_format == "Title - Artist" and artist_name:
                     title = re.sub(combined_pattern, '', tag.title)
                     artist_name = re.sub(combined_pattern, '', artist_name)
-                    new_file_name = f"{title} - {artist_name}{os.path.splitext(file)[1]}"
+                    # separator = selected_separator if selected_separator == "Bracket: Name (Name)" else "Hyphen: Name - Name"
+                    if selected_separator == "Bracket: Name (Name)":
+                        new_file_name = f"{title} ({artist_name}){os.path.splitext(file)[1]}"
+                    else:
+                        new_file_name = f"{title} - {artist_name}{os.path.splitext(file)[1]}"
+                        # new_file_name = f"{title} {separator} {artist_name}{os.path.splitext(file)[1]}"
                 elif selected_format == "Artist - Title" and artist_name:
                     title = re.sub(combined_pattern, '', tag.title)
                     artist_name = re.sub(combined_pattern, '', artist_name)
-                    new_file_name = f"{artist_name} - {title}{os.path.splitext(file)[1]}"
+                    if selected_separator == "Bracket: Name (Name)":
+                        new_file_name = f"{artist_name} ({title}){os.path.splitext(file)[1]}"
+                    else:
+                        new_file_name = f"{artist_name} - {title}{os.path.splitext(file)[1]}"
                 elif selected_format == "Title - Album Artist" and album_artist_name:
                     title = re.sub(combined_pattern, '', tag.title)
                     album_artist_name = re.sub(combined_pattern, '', album_artist_name)
-                    new_file_name = f"{title} - {album_artist_name}{os.path.splitext(file)[1]}"
+                    if selected_separator == "Bracket: Name (Name)":
+                        new_file_name = f"{title} ({album_artist_name}){os.path.splitext(file)[1]}"
+                    else:
+                        new_file_name = f"{title} - {album_artist_name}{os.path.splitext(file)[1]}"
                 elif selected_format == "Title - Album" and tag.album is not None and tag.album.strip() != "":
                     title = re.sub(combined_pattern, '', tag.title)
                     album = re.sub(combined_pattern, '', album)
-                    new_file_name = f"{title} - {album}{os.path.splitext(file)[1]}"
+                    if selected_separator == "Bracket: Name (Name)":
+                        new_file_name = f"{title} ({album}){os.path.splitext(file)[1]}"
+                    else:
+                        new_file_name = f"{title} - {album}{os.path.splitext(file)[1]}"
                 else:
                     new_file_name = f"{tag.title}{os.path.splitext(file)[1]}"
                 
@@ -189,35 +211,36 @@ class MusicCollectionManagerGUI:
 
             if selected_folder_naming == "Album" and tag.album is not None and tag.album.strip() != "":
                 album = re.sub(combined_pattern, '', album)
-                artist_folder = os.path.join(self.renamed_music_folder, album)
+                dest_folder = os.path.join(self.renamed_music_folder, album)
             elif selected_folder_naming == "Album Artist" and album_artist_name:
                 album_artist_name = re.sub(combined_pattern, '', album_artist_name)
-                artist_folder = os.path.join(self.renamed_music_folder, album_artist_name)
+                dest_folder = os.path.join(self.renamed_music_folder, album_artist_name)
             else:
-                artist_folder = os.path.join(self.renamed_music_folder, artist_name or "Unknown Artist")
+                dest_folder = os.path.join(self.renamed_music_folder, artist_name or "Unknown Artist")
             
-            new_file_path = os.path.join(artist_folder, new_file_name)
+            new_file_path = os.path.join(dest_folder, new_file_name)
 
             if os.path.exists(new_file_path):
                 alert_already_exist += 1
 
-                print(f"\nAlert: File '{new_file_name}' already exists in '{artist_folder}' and won't be moved.")
+                print(f"\nAlert: File '{new_file_name}' already exists in '{dest_folder}' and won't be moved.")
 
-                message += f"Alert: File '{new_file_name}' already exists in '{artist_folder}' and won't be moved.\n"
+                message += f"Alert: File '{new_file_name}' already exists in '{dest_folder}' and won't be moved.\n"
 
             else:
-                if not os.path.exists(artist_folder):
-                    os.makedirs(artist_folder)
+                if not os.path.exists(dest_folder):
+                    os.makedirs(dest_folder)
                 shutil.move(file_path, new_file_path)
 
                 counter += 1
 
-                print(f"\nMoved '{file}' to '{artist_folder}'." if tag.title else f"Moved '{file}' to '{artist_folder}'. (Title is unavailable)")
+                print(f"\nMoved '{file}' to '{dest_folder}'." if tag.title else f"Moved '{file}' to '{dest_folder}'. (Title is unavailable)")
                 
-                message += f"Moved '{file}' to '{artist_folder}'.\n" if tag.title else f"Moved '{file}' to '{artist_folder}'. (Title is unavailable)\n"
+                message += f"Moved '{file}' to '{dest_folder}'.\n" if tag.title else f"Moved '{file}' to '{dest_folder}'. (Title is unavailable)\n"
 
                 self.message_text.insert("end", message)
-                self.message_text.see("end")    
+                self.message_text.see("end")
+                self.root.update()    
 
         # counting = counter
         message += f"\nTotal files managed: '{counter}'."

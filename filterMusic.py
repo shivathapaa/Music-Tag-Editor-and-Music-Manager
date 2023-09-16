@@ -145,6 +145,7 @@ class FilterMusic:
 
                     self.feedback_text.insert("end", feedback_message)
                     self.feedback_text.see("end")
+                    self.dialog.update()
 
         if not found_music:
             print('\nNo such file found!')
