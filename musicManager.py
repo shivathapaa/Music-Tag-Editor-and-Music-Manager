@@ -6,11 +6,14 @@ from tinytag import TinyTag
 from tkinter import ttk, filedialog, messagebox
 from ttkthemes import ThemedTk
 from filterMusic import FilterMusic
+from filterDuplicates import DuplicateMusicFilter
+
 
 class MusicCollectionManagerGUI:
     def __init__(self, root):
         self.root = root
         self.root.title("Music Manager")
+        self.root.iconbitmap("app_icons/musicManager.ico")
         
 
         self.mb_music_folder = ""
@@ -56,10 +59,9 @@ class MusicCollectionManagerGUI:
         self.rename_format_combobox.pack(side="left", padx=(16, 5))
         self.rename_format_combobox.set("Title - Artist")
 
-        # Add this code in the create_widgets method, after the existing combo boxes.
         self.separator_combobox = ttk.Combobox(combobox_frame, values=["Hyphen: Name - Name", "Bracket: Name (Name)"], width=20, state="readonly")
         self.separator_combobox.pack(side="left", padx=(43, 13))
-        self.separator_combobox.set("Hyphen: Name - Name")  # Set the default separator to hyphen
+        self.separator_combobox.set("Hyphen: Name - Name")
 
         self.folder_naming_combobox = ttk.Combobox(combobox_frame, values=["Album", "Album Artist", "Artist"], state="readonly") #, width=9
         self.folder_naming_combobox.pack(side="left", padx=(18, 10))
@@ -74,15 +76,20 @@ class MusicCollectionManagerGUI:
         self.clear_messages_button = ttk.Button(self.root, text="Clear Messages", command=self.clear_messages)
         self.clear_messages_button.pack(padx=10, anchor="ne")
 
-        self.separate_music_button = ttk.Button(self.root, text="Filter Music", command=self.show_separate_music_dialog)
-        self.separate_music_button.pack(padx=15, pady=15, anchor="nw")
+        sameline_frame = ttk.Frame(self.root)
+        sameline_frame.pack(fill="x", padx=10, pady=(3, 12))
+
+        self.separate_music_button = ttk.Button(sameline_frame, text="Filter Music", command=self.show_separate_music_dialog)
+        self.separate_music_button.pack(side="left", padx=(15, 15))
+
+        filter_duplicates_button = ttk.Button(sameline_frame, text="Filter Duplicates", command=self.run_filter_duplicates)
+        filter_duplicates_button.pack(side="left", padx=5)
 
         description_label_sec = tk.Label(self.root, wraplength=550, justify="center", text="It renames the music file with the format you selected. If the required information is missing, it renames the file as 'NoChange.ext'. \nFor e.g., Artist: John Doe,   Title: -- ,   and File Name: beautiful_song.mp3. \nRenamed File: beautiful_song.mp3\n For more info visit:\nhttps://github.com/shivathapaa/GUI-for-Music-Manager", font=("Helvetica", 9))
         description_label_sec.pack(pady=2)
 
         description_label = tk.Label(self.root, wraplength=500, justify="center", text="*Click the 'Filter Music' button to filter the files.*\n", font=("Helvetica", 7))
         description_label.pack(pady=2)
-        
 
 
     def select_mb_music_folder(self):
@@ -170,12 +177,10 @@ class MusicCollectionManagerGUI:
                 if selected_format == "Title - Artist" and artist_name:
                     title = re.sub(combined_pattern, '', tag.title)
                     artist_name = re.sub(combined_pattern, '', artist_name)
-                    # separator = selected_separator if selected_separator == "Bracket: Name (Name)" else "Hyphen: Name - Name"
                     if selected_separator == "Bracket: Name (Name)":
                         new_file_name = f"{title} ({artist_name}){os.path.splitext(file)[1]}"
                     else:
                         new_file_name = f"{title} - {artist_name}{os.path.splitext(file)[1]}"
-                        # new_file_name = f"{title} {separator} {artist_name}{os.path.splitext(file)[1]}"
                 elif selected_format == "Artist - Title" and artist_name:
                     title = re.sub(combined_pattern, '', tag.title)
                     artist_name = re.sub(combined_pattern, '', artist_name)
@@ -242,7 +247,6 @@ class MusicCollectionManagerGUI:
                 self.message_text.see("end")
                 self.root.update()    
 
-        # counting = counter
         message += f"\nTotal files managed: '{counter}'."
         message += f"\nFile already exitsts in destination: '{alert_already_exist}'."
         message += "\n\nIf source folder is not empty, please check the 'Type' of the file!\nThis program supports '.flac', '.wav', '.mp3', '.WAV', '.Flac', '.MP3', '.FLAC', '.aif', '.m4a' file types."
@@ -251,6 +255,9 @@ class MusicCollectionManagerGUI:
         self.message_text.insert("end", message)
         self.message_text.see("end")
 
+    def run_filter_duplicates(self):
+        another_dialog = DuplicateMusicFilter()
+        
     def clear_messages(self):
         self.message_text.delete(1.0, "end")
 

@@ -12,6 +12,7 @@ class FilterMusic:
         self.dialog = ThemedTk(theme="breeze")
         self.dialog.title("Filter Files")
         self.dialog.geometry("550x600")
+        self.dialog.iconbitmap("app_icons//separate.ico")
 
         self.source_folder = tk.StringVar()
         self.destination_folder = tk.StringVar()
@@ -172,6 +173,8 @@ class FilterMusic:
         feedback_message += "\nSelected files separated successfully.\n"
         feedback_message += f"Total files moved: '{counter}'.\n"
         feedback_message += f"No. of Skipped file (already exists): '{file_already_exist}'.\n"
+        if file_already_exist > 0:
+            feedback_message += f"\nIt filters file by the file name. So, if file already exists then I recommend to verify file metadata before deleting it."
 
 
         self.feedback_text.delete(1.0, "end")  # Clear message
@@ -192,7 +195,6 @@ class FilterMusic:
 
     def clear_feedback(self):
         self.feedback_text.delete(1.0, "end")
-
 
     def run(self):
         self.dialog.mainloop()

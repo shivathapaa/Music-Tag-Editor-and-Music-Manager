@@ -5,16 +5,16 @@ from tinytag import TinyTag
 from tkinter import ttk, filedialog, messagebox
 from ttkthemes import ThemedTk
 
-class DeduplicateMusic:
+class DuplicateMusicFilter:
     def __init__(self):
         self.dialog = ThemedTk(theme="breeze")
         self.dialog.title("Filter Duplicate Music")
         self.dialog.geometry("550x600")
+        self.dialog.iconbitmap("app_icons//separate.ico")
 
         self.source_folder = tk.StringVar()
         self.destination_folder = tk.StringVar()
         self.duplicate_option = tk.StringVar()
-        self.duplicate_option.set("Title")
 
         self.create_widgets()
 
@@ -37,7 +37,9 @@ class DeduplicateMusic:
         duplicate_option_frame = ttk.Frame(self.dialog)
         duplicate_option_frame.pack(fill="x", padx=10, pady=(0, 10))
         duplicate_options = ["Title", "Album Name", "Artist", "Album Artist", "Title and Album", "Title and Artist", "Title and Album Artist"]
-        ttk.Combobox(duplicate_option_frame, textvariable=self.duplicate_option, values=duplicate_options).pack(fill="x", padx=10)
+        self.duplicate_option = ttk.Combobox(duplicate_option_frame, values=duplicate_options, width=18, state="readonly")
+        self.duplicate_option.pack(fill="x", padx=10)
+        self.duplicate_option.set("Title and Album")
 
         ttk.Button(self.dialog, text="Filter Duplicates", command=self.filter_duplicates).pack(pady=(15, 20))
 
@@ -47,6 +49,9 @@ class DeduplicateMusic:
         clear_feedback_frame = tk.Frame(self.dialog)
         ttk.Button(clear_feedback_frame, text="Clear Message", command=self.clear_feedback).pack(padx=10, pady=(0, 30))
         clear_feedback_frame.pack(anchor="ne")
+
+        description_label_sec = tk.Label(self.dialog, wraplength=550, justify="center", text="Think twice before choosing single tag while filtering duplicates. I recommend using multiple tag options like: 'Title and Album', 'Title and Artist', and/or 'Title and Album Artist'.\n Using two tag options will be on a safer side.\nDon't worry, the program works as intended, just choose options wisely.\n For more info visit:\nhttps://github.com/shivathapaa/GUI-for-Music-Manager\n", font=("Helvetica", 9))
+        description_label_sec.pack(pady=2)
 
     def select_source_folder(self):
         folder = self.get_directory_dialog()
@@ -71,10 +76,8 @@ class DeduplicateMusic:
         self.feedback_text.delete(1.0, "end")
 
     def filter_duplicates(self):
-        source_folder = r'C:\Users\shiva\Documents\musicManager\onlyMp3Files'
-        destination_folder = r'C:\Users\shiva\Documents\musicManager\mbMusic'
-        # source_folder = self.source_folder.get()
-        # destination_folder = self.destination_folder.get()
+        source_folder = self.source_folder.get()
+        destination_folder = self.destination_folder.get()
         duplicate_option = self.duplicate_option.get()
 
         if not source_folder or not destination_folder:
@@ -236,5 +239,5 @@ class DeduplicateMusic:
         self.dialog.mainloop()
 
 if __name__ == "__main__":
-    deduplicate_music = DeduplicateMusic()
-    deduplicate_music.run()
+    duplicate_music = DuplicateMusicFilter()
+    duplicate_music.run()
