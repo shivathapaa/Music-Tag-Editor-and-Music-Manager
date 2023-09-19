@@ -1,13 +1,14 @@
 import os
 import shutil
 import tkinter as tk
+from tinytag import TinyTag
 from tkinter import ttk, filedialog, messagebox
 from ttkthemes import ThemedTk
 
 class DeduplicateMusic:
     def __init__(self):
         self.dialog = ThemedTk(theme="breeze")
-        self.dialog.title("Deduplicate Music")
+        self.dialog.title("Filter Duplicate Music")
         self.dialog.geometry("550x600")
 
         self.source_folder = tk.StringVar()
@@ -70,8 +71,10 @@ class DeduplicateMusic:
         self.feedback_text.delete(1.0, "end")
 
     def filter_duplicates(self):
-        source_folder = self.source_folder.get()
-        destination_folder = self.destination_folder.get()
+        source_folder = r'C:\Users\shiva\Documents\musicManager\onlyMp3Files'
+        destination_folder = r'C:\Users\shiva\Documents\musicManager\mbMusic'
+        # source_folder = self.source_folder.get()
+        # destination_folder = self.destination_folder.get()
         duplicate_option = self.duplicate_option.get()
 
         if not source_folder or not destination_folder:
@@ -84,15 +87,21 @@ class DeduplicateMusic:
         feedback_message = ""
         found_music = False
         duplicates_found = False
+        duplicate_file_names = []
 
-        counterZeroLvl = 0
         counterFirstLvl = 0
         counterSecondLvl = 0
         counterThirdLvl = 0
         counterFourthLvl = 0
+        counterFifthLvl = 0
 
         # dictionary to store file paths
         duplicate_files = {}
+        dup_lvl_one = {}
+        dup_lvl_two = {}
+        dup_lvl_three = {}
+        dup_lvl_four = {}
+        destination_path = ""
 
         for root, dirs, files in os.walk(source_folder):
             for file in files:
@@ -102,72 +111,71 @@ class DeduplicateMusic:
 
                     if duplicate_option == "Title":
                         tag = self.get_tag(file_path)
-                        key = tag.title if tag else file
+                        key = tag.title if tag and tag.title is not None and tag.title.strip() != "" else file
                     elif duplicate_option == "Album Name":
                         tag = self.get_tag(file_path)
-                        key = tag.album if tag else file
+                        key = tag.album if tag and tag.album is not None and tag.album.strip() != "" else file
                     elif duplicate_option == "Artist":
                         tag = self.get_tag(file_path)
-                        key = tag.artist if tag else "Unknown"
+                        key = tag.artist if tag and tag.artist is not None and tag.artist.strip() != "" else file
                     elif duplicate_option == "Album Artist":
                         tag = self.get_tag(file_path)
-                        key = tag.albumartist if tag else "Unknown"
+                        key = tag.albumartist if tag and tag.albumartist is not None and tag.albumartist.strip() != "" else file
                     elif duplicate_option == "Title and Album":
                         tag = self.get_tag(file_path)
-                        key = f"{tag.title} - {tag.album}" if tag else file
+                        key = f"{tag.title} - {tag.album}" if tag and tag.title is not None and tag.title.strip() != "" and tag.album is not None and tag.album.strip() != "" else file
                     elif duplicate_option == "Title and Artist":
                         tag = self.get_tag(file_path)
-                        key = f"{tag.title} - {tag.artist}" if tag else file
+                        key = f"{tag.title} - {tag.artist}" if tag and tag.title is not None and tag.title.strip() != "" and tag.artist is not None and tag.artist.strip() != "" else file
                     elif duplicate_option == "Title and Album Artist":
                         tag = self.get_tag(file_path)
-                        key = f"{tag.title} - {tag.albumartist}" if tag else file
+                        key = f"{tag.title} - {tag.albumartist}" if tag and tag.title is not None and tag.title.strip() != "" and tag.albumartist is not None and tag.albumartist.strip() != "" else file
                     else:
                         key = file
+
 
                     if key in duplicate_files:
                         duplicates_found = True
                         duplicate_subfolder = os.path.join(destination_folder, "Duplicates", f"Duplicates by {duplicate_option}")
                         if not os.path.exists(duplicate_subfolder):
                             os.makedirs(duplicate_subfolder)
-                        destination_path = os.path.join(duplicate_subfolder, file)
-                        counterZeroLvl += 1
-
-                        if os.path.exists(destination_path):
-                            # If the duplicate already exists in the destination, move it to "Multiple Duplicates Found L1" subfolder
-                            multiple_duplicates_folder = os.path.join(destination_folder, "Duplicates", "Lvl 1 Multiple Duplicates Found")
-                            if not os.path.exists(multiple_duplicates_folder):
-                                os.makedirs(multiple_duplicates_folder)
-                            destination_path = os.path.join(multiple_duplicates_folder, file)
+                        
+                        if key not in dup_lvl_one:
+                            dup_lvl_one[key] = file_path
+                            destination_path = os.path.join(duplicate_subfolder, file)
                             counterFirstLvl += 1
-                            counterZeroLvl -= 1
-
-                        if os.path.exists(destination_path):
-                            # If the duplicate already exists in the destination, move it to "Multiple Duplicates Found L2" subfolder
-                            lvl2multiple_duplicates_folder = os.path.join(destination_folder, "Duplicates", "Lvl 2 Multiple Duplicates Found")
-                            if not os.path.exists(lvl2multiple_duplicates_folder):
-                                os.makedirs(lvl2multiple_duplicates_folder)
-                            destination_path = os.path.join(lvl2multiple_duplicates_folder, file)
-                            counterSecondLvl += 1
-                            counterFirstLvl -= 1
-
-                        if os.path.exists(destination_path):
-                            # If the duplicate already exists in the destination, move it to "Multiple Duplicates Found L2" subfolder
-                            lvl3multiple_duplicates_folder = os.path.join(destination_folder, "Duplicates", "Lvl 3 Multiple Duplicates Found")
-                            if not os.path.exists(lvl3multiple_duplicates_folder):
-                                os.makedirs(lvl3multiple_duplicates_folder)
-                            destination_path = os.path.join(lvl3multiple_duplicates_folder, file)
-                            counterThirdLvl += 1
-                            counterSecondLvl -= 1
-
-                        if os.path.exists(destination_path):
-                            # If the duplicate already exists in the destination, move it to "Multiple Duplicates Found L2" subfolder
-                            lv4lmultiple_duplicates_folder = os.path.join(destination_folder, "Duplicates", "Lvl 4 Multiple Duplicates Found")
-                            if not os.path.exists(lv4lmultiple_duplicates_folder):
-                                os.makedirs(lv4lmultiple_duplicates_folder)
-                            destination_path = os.path.join(lv4lmultiple_duplicates_folder, file)
-                            counterFourthLvl += 1
-                            counterThirdLvl -= 1
-
+                        else:
+                            if key not in dup_lvl_two:
+                                dup_lvl_two[key] = file_path
+                                lvl2_multiple_duplicates_folder = os.path.join(destination_folder, "Duplicates", "Second Copy(2) of Duplicates Found")
+                                if not os.path.exists(lvl2_multiple_duplicates_folder):
+                                    os.makedirs(lvl2_multiple_duplicates_folder)
+                                destination_path = os.path.join(lvl2_multiple_duplicates_folder, file)
+                                counterSecondLvl += 1
+                            else:
+                                if key not in dup_lvl_three:
+                                    dup_lvl_three[key] = file_path
+                                    lvl3_multiple_duplicates_folder = os.path.join(destination_folder, "Duplicates", "Third Copy(3) Duplicates Found")
+                                    if not os.path.exists(lvl3_multiple_duplicates_folder):
+                                        os.makedirs(lvl3_multiple_duplicates_folder)
+                                    destination_path = os.path.join(lvl3_multiple_duplicates_folder, file)
+                                    counterThirdLvl += 1
+                                else:
+                                    if key not in dup_lvl_four:
+                                        dup_lvl_four[key] = file_path
+                                        lvl4_multiple_duplicates_folder = os.path.join(destination_folder, "Duplicates", "Fourth Copy(4) of Duplicates Found")
+                                        if not os.path.exists(lvl4_multiple_duplicates_folder):
+                                            os.makedirs(lvl4_multiple_duplicates_folder)
+                                        destination_path = os.path.join(lvl4_multiple_duplicates_folder, file)
+                                        counterFourthLvl += 1
+                                    else:
+                                        lvl4_multiple_duplicates_folder = os.path.join(destination_folder, "Duplicates", "Fourth Copy(4) of Duplicates Found")
+                                        if not os.path.exists(lvl4_multiple_duplicates_folder):
+                                            os.makedirs(lvl4_multiple_duplicates_folder)
+                                        destination_path = os.path.join(lvl4_multiple_duplicates_folder, file)
+                                        counterFifthLvl += 1
+                                        duplicate_file_names.append(file)
+                                                                
                         shutil.move(file_path, destination_path)
                         feedback_message += f"Moved duplicate file: {file}\n"
                         self.update_feedback(feedback_message)
@@ -179,22 +187,26 @@ class DeduplicateMusic:
             return
 
         if not duplicates_found:
-            feedback_message += f"No duplicates found based on {duplicate_option}.\n"
+            feedback_message += f"\nNo duplicates found based on {duplicate_option}.\n"
 
+        if counterFifthLvl > 0:
+            duplicate_file_names_str = ", ".join(duplicate_file_names)
+            feedback_message += f"\nALERT! - More than four copies found! All four copies are Preserved! Last other copies are replaced in the 'Fourth Copy(4) of Duplicates Found' folder.\nReplaced Files: {duplicate_file_names_str}\n"
+            feedback_message += f"\nMore than Four Copy(4) of Duplicates Found. Replaced files: {counterFifthLvl}\n"
 
-        feedback_message += f"\n\nFor 1 duplicate. Files moved:'{counterZeroLvl}'\n"
         if counterFirstLvl > 0:
-            feedback_message += f"Found 2 duplicates. Files moved:'{counterFirstLvl}'\n"
+            feedback_message += f"\nDuplicates found! Files moved: {counterFirstLvl}\n"
             if counterSecondLvl > 0:
-                feedback_message += f"Found 3 duplicates. Files moved:'{counterSecondLvl}'\n"
+                feedback_message += f"Second Copy(2) of Duplicates Found. Files moved: {counterSecondLvl}\n"
             if counterThirdLvl > 0:
-                feedback_message += f"Found 4 duplicates. Files moved:'{counterThirdLvl}'\n"
+                feedback_message += f"Third Copy(3) of Duplicates Found. Files moved: {counterThirdLvl}\n"
             if counterFourthLvl > 0:
-                    feedback_message += f"Found 5 duplicates. Files moved:'{counterFourthLvl}'\n"
+                feedback_message += f"Fourth Copy(4) of Duplicates Found. Files moved: {counterFourthLvl}\n"
 
-        sum = counterZeroLvl + counterFirstLvl + counterSecondLvl + counterThirdLvl + counterFourthLvl
-        feedback_message += f"\nTotal duplicate files moved:'{sum}'\n"
-        
+        sum = counterFirstLvl + counterSecondLvl + counterThirdLvl + counterFourthLvl
+        feedback_message += f"\nTotal duplicate files moved:  {sum}"
+        if counterFifthLvl > 0:
+            feedback_message += f"  +  {counterFifthLvl} (replaced)."
         
         self.feedback_text.delete(1.0, "end")
         self.feedback_text.insert("end", feedback_message)
@@ -202,7 +214,6 @@ class DeduplicateMusic:
 
     def get_tag(self, file_path):
         try:
-            from tinytag import TinyTag
             tag = TinyTag.get(file_path)
             return tag
         except Exception as e:
