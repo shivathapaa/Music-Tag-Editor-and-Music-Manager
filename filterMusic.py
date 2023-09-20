@@ -12,7 +12,7 @@ class FilterMusic:
         self.dialog = ThemedTk(theme="breeze")
         self.dialog.title("Filter Files")
         self.dialog.geometry("550x600")
-        self.dialog.iconbitmap("images/icons/separate.ico")
+        self.dialog.iconbitmap("icons/separate.ico")
 
         self.source_folder = tk.StringVar()
         self.destination_folder = tk.StringVar()

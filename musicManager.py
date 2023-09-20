@@ -13,8 +13,7 @@ class MusicCollectionManagerGUI:
     def __init__(self, root):
         self.root = root
         self.root.title("Music Manager")
-        self.root.iconbitmap("images/icons/musicManager.ico")
-        
+        self.root.iconbitmap("icons/musicManager.ico")
 
         self.mb_music_folder = ""
         self.renamed_music_folder = ""
