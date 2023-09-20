@@ -13,7 +13,7 @@ class MusicCollectionManagerGUI:
     def __init__(self, root):
         self.root = root
         self.root.title("Music Manager")
-        self.root.iconbitmap("app_icons/musicManager.ico")
+        self.root.iconbitmap("images/icons/musicManager.ico")
         
 
         self.mb_music_folder = ""
@@ -49,9 +49,10 @@ class MusicCollectionManagerGUI:
 
         tk.Label(labels_frame, text="Select File Renaming Format:").pack(side="left", anchor="w",  padx=(5, 5))
         tk.Label(labels_frame, text="Select File Name Separator:").pack(side="left", anchor="e",  padx=(21, 15))
-        tk.Label(labels_frame, text="Select Folder Naming Format:").pack(side="left", anchor="e",  padx=(7, 5))
+        tk.Label(labels_frame, text="Select Folder Naming Format:").pack(side="left", anchor="e",  padx=(7, 15))
+        tk.Label(labels_frame, text="Add Track Number:").pack(side="left", anchor="e",  padx=(7, 5))
 
-        # for dropdown button
+        # for dropdown button and track number
         combobox_frame = ttk.Frame(self.root)
         combobox_frame.pack(fill="x", padx=10, pady=(0, 12))
 
@@ -66,6 +67,13 @@ class MusicCollectionManagerGUI:
         self.folder_naming_combobox = ttk.Combobox(combobox_frame, values=["Album", "Album Artist", "Artist"], state="readonly") #, width=9
         self.folder_naming_combobox.pack(side="left", padx=(18, 10))
         self.folder_naming_combobox.set("Artist")
+
+        self.track_number_option = tk.StringVar()
+        yes_radio = ttk.Radiobutton(combobox_frame, text="Yes", variable=self.track_number_option, value="Yes")
+        yes_radio.pack(side="left", padx=(22, 5))
+        no_radio = ttk.Radiobutton(combobox_frame, text="No", variable=self.track_number_option, value="No")
+        no_radio.pack(side="left", padx=(5, 10))
+        self.track_number_option.set("No")
 
         self.process_button = ttk.Button(self.root, text="Click to rename and manage!", command=self.process_music_collection)
         self.process_button.pack(pady=(10, 15))
@@ -85,7 +93,7 @@ class MusicCollectionManagerGUI:
         filter_duplicates_button = ttk.Button(sameline_frame, text="Filter Duplicates", command=self.run_filter_duplicates)
         filter_duplicates_button.pack(side="left", padx=5)
 
-        description_label_sec = tk.Label(self.root, wraplength=550, justify="center", text="It renames the music file with the format you selected. If the required information is missing, it renames the file as 'NoChange.ext'. \nFor e.g., Artist: John Doe,   Title: -- ,   and File Name: beautiful_song.mp3. \nRenamed File: beautiful_song.mp3\n For more info visit:\nhttps://github.com/shivathapaa/GUI-for-Music-Manager", font=("Helvetica", 9))
+        description_label_sec = tk.Label(self.root, wraplength=550, justify="center", text="Filter Music - Separates the file by extensions like, mp3, flac, txt, doc, and more.\nFilter Duplicates - Filters the duplicate file by comparing different metadata.\n\nThis program renames the music file with the format you selected. If the required information (metadata) is missing, it makes no changes.\n For more info visit:\nhttps://github.com/shivathapaa/GUI-for-Music-Manager", font=("Helvetica", 9))
         description_label_sec.pack(pady=2)
 
         description_label = tk.Label(self.root, wraplength=500, justify="center", text="*Click the 'Filter Music' button to filter the files.*\n", font=("Helvetica", 7))
@@ -144,6 +152,9 @@ class MusicCollectionManagerGUI:
         selected_format = self.rename_format_combobox.get()
         selected_folder_naming = self.folder_naming_combobox.get()
         selected_separator = self.separator_combobox.get()
+        track_number_selection = self.track_number_option.get()
+        print("First tryyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy:  ")
+        print(track_number_selection)
 
         for file_path in music_files:
             file = os.path.basename(file_path)
@@ -158,6 +169,7 @@ class MusicCollectionManagerGUI:
             artist = tag.artist
             album = tag.album
             album_artist = tag.albumartist
+            track_number = tag.track
 
             if artist:
                 artists = [artist.strip() for artist in re.split(r'[,/]|(?:(?:ft|Ft|Feat|FEAT)\.?)|\&', artist)]
@@ -172,38 +184,47 @@ class MusicCollectionManagerGUI:
             artist_name = artists[0] if artists else None
             album_artist_name = album_artists[0] if album_artists else None
 
+            if track_number_selection == "Yes" and track_number and track_number is not None and int(track_number) >= 0:
+                track_number_str = str(track_number).zfill(2)
+            else:
+                track_number_str = "NotFound"
 
             if tag.title is not None and tag.title.strip() != "":
+                new_file_name = ""
+
+                if track_number_selection == "Yes" and track_number_str != "NotFound":
+                    new_file_name = f"{track_number_str} "
+
                 if selected_format == "Title - Artist" and artist_name:
                     title = re.sub(combined_pattern, '', tag.title)
                     artist_name = re.sub(combined_pattern, '', artist_name)
                     if selected_separator == "Bracket: Name (Name)":
-                        new_file_name = f"{title} ({artist_name}){os.path.splitext(file)[1]}"
+                        new_file_name += f"{title} ({artist_name}){os.path.splitext(file)[1]}"
                     else:
-                        new_file_name = f"{title} - {artist_name}{os.path.splitext(file)[1]}"
+                        new_file_name += f"{title} - {artist_name}{os.path.splitext(file)[1]}"
                 elif selected_format == "Artist - Title" and artist_name:
                     title = re.sub(combined_pattern, '', tag.title)
                     artist_name = re.sub(combined_pattern, '', artist_name)
                     if selected_separator == "Bracket: Name (Name)":
-                        new_file_name = f"{artist_name} ({title}){os.path.splitext(file)[1]}"
+                        new_file_name += f"{artist_name} ({title}){os.path.splitext(file)[1]}"
                     else:
-                        new_file_name = f"{artist_name} - {title}{os.path.splitext(file)[1]}"
+                        new_file_name += f"{artist_name} - {title}{os.path.splitext(file)[1]}"
                 elif selected_format == "Title - Album Artist" and album_artist_name:
                     title = re.sub(combined_pattern, '', tag.title)
                     album_artist_name = re.sub(combined_pattern, '', album_artist_name)
                     if selected_separator == "Bracket: Name (Name)":
-                        new_file_name = f"{title} ({album_artist_name}){os.path.splitext(file)[1]}"
+                        new_file_name += f"{title} ({album_artist_name}){os.path.splitext(file)[1]}"
                     else:
-                        new_file_name = f"{title} - {album_artist_name}{os.path.splitext(file)[1]}"
+                        new_file_name += f"{title} - {album_artist_name}{os.path.splitext(file)[1]}"
                 elif selected_format == "Title - Album" and tag.album is not None and tag.album.strip() != "":
                     title = re.sub(combined_pattern, '', tag.title)
                     album = re.sub(combined_pattern, '', album)
                     if selected_separator == "Bracket: Name (Name)":
-                        new_file_name = f"{title} ({album}){os.path.splitext(file)[1]}"
+                        new_file_name += f"{title} ({album}){os.path.splitext(file)[1]}"
                     else:
-                        new_file_name = f"{title} - {album}{os.path.splitext(file)[1]}"
+                        new_file_name += f"{title} - {album}{os.path.splitext(file)[1]}"
                 else:
-                    new_file_name = f"{tag.title}{os.path.splitext(file)[1]}"
+                    new_file_name += f"{tag.title}{os.path.splitext(file)[1]}"
                 
                 new_file_name = re.sub(combined_pattern, '', new_file_name)
             else:
@@ -269,6 +290,6 @@ class MusicCollectionManagerGUI:
 
 if __name__ == "__main__":
     root = ThemedTk(theme="breeze")
-    root.geometry("600x660")
+    root.geometry("750x660")
     app = MusicCollectionManagerGUI(root)
     app.run()
