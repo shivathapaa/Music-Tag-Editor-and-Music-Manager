@@ -1,57 +1,60 @@
 import os
 import shutil
-import tkinter as tk
+import customtkinter
 from tinytag import TinyTag
-from tkinter import ttk, filedialog, messagebox
-from ttkthemes import ThemedTk
+from customtkinter import filedialog
+from customMessageBox import CustomMessageBox
 
 class DuplicateMusicFilter:
     def __init__(self):
-        self.dialog = ThemedTk(theme="breeze")
+        customtkinter.set_appearance_mode("system")
+        customtkinter.set_default_color_theme("dark-blue")
+
+        self.dialog = customtkinter.CTk()
         self.dialog.title("Filter Duplicate Music")
-        self.dialog.geometry("550x600")
+        self.dialog.geometry("550x610")
         self.dialog.iconbitmap("icons/separate.ico")
 
-        self.source_folder = tk.StringVar()
-        self.destination_folder = tk.StringVar()
-        self.duplicate_option = tk.StringVar()
+        self.source_folder = customtkinter.StringVar()
+        self.destination_folder = customtkinter.StringVar()
+        self.duplicate_option = customtkinter.StringVar()
 
         self.create_widgets()
 
     def create_widgets(self):
-        tk.Label(self.dialog, text="Source Folder:").pack(pady=10)
-        self.source_folder_frame = ttk.Frame(self.dialog)
+        customtkinter.CTkLabel(self.dialog, text="Source Folder:").pack(pady=10)
+        self.source_folder_frame = customtkinter.CTkFrame(self.dialog)
         self.source_folder_frame.pack(fill="x", padx=10, pady=(0, 5))
-        self.source_folder_entry = ttk.Entry(self.source_folder_frame, textvariable=self.source_folder)
+        self.source_folder_entry = customtkinter.CTkEntry(self.source_folder_frame, textvariable=self.source_folder)
         self.source_folder_entry.pack(side="left", fill="x", expand=True, padx=(0, 5))
-        ttk.Button(self.source_folder_frame, text="Select Folder", command=self.select_source_folder).pack(side="right")
+        customtkinter.CTkButton(self.source_folder_frame, text="Select Folder", command=self.select_source_folder).pack(side="right")
 
-        tk.Label(self.dialog, text="Destination Folder:").pack()
-        self.destination_folder_frame = ttk.Frame(self.dialog)
+        customtkinter.CTkLabel(self.dialog, text="Destination Folder:").pack()
+        self.destination_folder_frame = customtkinter.CTkFrame(self.dialog)
         self.destination_folder_frame.pack(fill="x", padx=10, pady=(0, 5))
-        self.destination_folder_entry = ttk.Entry(self.destination_folder_frame, textvariable=self.destination_folder)
+        self.destination_folder_entry = customtkinter.CTkEntry(self.destination_folder_frame, textvariable=self.destination_folder)
         self.destination_folder_entry.pack(side="left", fill="x", expand=True, padx=(0, 5))
-        ttk.Button(self.destination_folder_frame, text="Select Folder", command=self.select_destination_folder).pack(side="right")
+        customtkinter.CTkButton(self.destination_folder_frame, text="Select Folder", command=self.select_destination_folder).pack(side="right")
 
-        tk.Label(self.dialog, text="Filter Duplicates By:").pack(pady=(10, 5))
-        duplicate_option_frame = ttk.Frame(self.dialog)
-        duplicate_option_frame.pack(fill="x", padx=10, pady=(0, 10))
+        customtkinter.CTkLabel(self.dialog, text="Filter Duplicates By:").pack(pady=(10, 5))
+
         duplicate_options = ["Title", "Album Name", "Artist", "Album Artist", "Title and Album", "Title and Artist", "Title and Album Artist"]
-        self.duplicate_option = ttk.Combobox(duplicate_option_frame, values=duplicate_options, width=18, state="readonly")
-        self.duplicate_option.pack(fill="x", padx=10)
+        self.duplicate_option = customtkinter.CTkComboBox(self.dialog, values=duplicate_options, state="readonly", width=176)
+        self.duplicate_option.pack(anchor="center", padx=10)
         self.duplicate_option.set("Title and Album")
 
-        ttk.Button(self.dialog, text="Filter Duplicates", command=self.filter_duplicates).pack(pady=(15, 20))
+        customtkinter.CTkButton(self.dialog, text="Filter Duplicates", command=self.filter_duplicates).pack(pady=(25, 10))
 
-        self.feedback_text = tk.Text(self.dialog, wrap="word", height=8)
+        self.feedback_text = customtkinter.CTkTextbox(self.dialog, wrap="word", corner_radius=7)
         self.feedback_text.pack(fill="both", padx=10, pady=5)
+        self.feedback_text.configure(height=135, scrollbar_button_color="grey")
 
-        clear_feedback_frame = tk.Frame(self.dialog)
-        ttk.Button(clear_feedback_frame, text="Clear Message", command=self.clear_feedback).pack(padx=10, pady=(0, 30))
-        clear_feedback_frame.pack(anchor="ne")
+        customtkinter.CTkButton(self.dialog, text="Clear Message", command=self.clear_feedback).pack(anchor="e", padx=10, pady=(5, 15))
 
-        description_label_sec = tk.Label(self.dialog, wraplength=550, justify="center", text="Think twice before choosing single tag while filtering duplicates. I recommend using multiple tag options like: 'Title and Album', 'Title and Artist', and/or 'Title and Album Artist'.\n Using two tag options will be on a safer side.\nDon't worry, the program works as intended, just choose options wisely.\n For more info visit:\nhttps://github.com/shivathapaa/GUI-for-Music-Manager\n", font=("Helvetica", 9))
-        description_label_sec.pack(pady=2)
+        description_label_sec = customtkinter.CTkLabel(self.dialog, wraplength=500, justify="center", text="Think twice before choosing single tag while filtering duplicates.\nI recommend using multiple tag options like:\n'Title and Album', 'Title and Artist', and/or 'Title and Album Artist'.\n Using two tag options will be on a safer side. Don't worry, the program works as intended, just choose options wisely.\n", font=("Arial", 12))
+        description_label_sec.pack(pady=4)
+
+        customtkinter.CTkLabel(self.dialog, wraplength=500, justify="center", text="For more info visit:\nhttps://github.com/shivathapaa/GUI-for-Music-Manager\n", font=("Arial", 10)).pack(pady=2)
 
     def select_source_folder(self):
         folder = self.get_directory_dialog()
@@ -66,7 +69,7 @@ class DuplicateMusicFilter:
         self.destination_folder_entry.insert(0, folder)
 
     def get_directory_dialog(self):
-        top = tk.Toplevel(self.dialog)
+        top = customtkinter.CTkToplevel(self.dialog)
         top.withdraw()
         folder = filedialog.askdirectory(parent=top)
         top.destroy()
@@ -81,7 +84,7 @@ class DuplicateMusicFilter:
         duplicate_option = self.duplicate_option.get()
 
         if not source_folder or not destination_folder:
-            self.show_error_message("Error", "Please select both source and destination folders.")
+            self.throw_error_message("Error", "Please select both source and destination folders.")
             return
 
         if not os.path.exists(destination_folder):
@@ -186,7 +189,7 @@ class DuplicateMusicFilter:
                         duplicate_files[key] = file_path
 
         if not found_music:
-            self.show_info_message("Info", "Source folder is empty or there are no music files.")
+            self.throw_info_message("Info", "Source folder is empty or there are no music files.")
             return
 
         if not duplicates_found:
@@ -205,6 +208,7 @@ class DuplicateMusicFilter:
                 feedback_message += f"Third Copy(3) of Duplicates Found. Files moved: {counterThirdLvl}\n"
             if counterFourthLvl > 0:
                 feedback_message += f"Fourth Copy(4) of Duplicates Found. Files moved: {counterFourthLvl}\n"
+                self.throw_alert_message("Alert", "More than four copies found! All four copies are Preserved! Last other copies are replaced in the 'Fourth Copy(4) of Duplicates Found' folder.")
 
         sum = counterFirstLvl + counterSecondLvl + counterThirdLvl + counterFourthLvl
         feedback_message += f"\nTotal duplicate files moved:  {sum}"
@@ -223,11 +227,20 @@ class DuplicateMusicFilter:
             print(f"Error reading tags: {e}")
             return None
 
-    def show_info_message(self, title, message):
-        messagebox.showinfo(title, message)
+    def throw_info_message(self, title, message):
+        top = customtkinter.CTkToplevel(self.dialog)
+        top.withdraw()
+        CustomMessageBox(top, title, message, "info")
 
-    def show_error_message(self, title, message):
-        messagebox.showerror(title, message)
+    def throw_error_message(self, title, message):
+        top = customtkinter.CTkToplevel(self.dialog)
+        top.withdraw()
+        CustomMessageBox(top, title, message, "error")
+
+    def throw_alert_message(self, title, message):
+        top = customtkinter.CTkToplevel(self.dialog)
+        top.withdraw()
+        CustomMessageBox(top, title, message, "alert")
 
     def update_feedback(self, message):
         self.feedback_text.delete(1.0, "end")

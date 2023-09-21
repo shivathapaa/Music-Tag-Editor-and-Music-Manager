@@ -1,2 +1,2 @@
 tinytag
-ttkthemes
+customtkinter
