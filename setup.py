@@ -4,7 +4,7 @@ from cx_Freeze import setup, Executable
 icon_folder = "images/icons"
 
 build_options = {
-    "packages": ["os", "shutil", "re", "tkinter", "tinytag", "ttkthemes"],
+    "packages": ["os", "shutil", "re", "Pillow", "tinytag", "customtkinter"],
     "excludes": [],
     "include_files": [(icon_folder, "icons")],
 }

@@ -21,7 +21,6 @@ class MusicCollectionManagerGUI:
 
         self.create_widgets()
 
-
     def create_widgets(self):
       
         customtkinter.CTkLabel(self.root, text="Source Music Folder:").pack(pady=10)
@@ -277,14 +276,10 @@ class MusicCollectionManagerGUI:
         self.message_text.see("end")
 
     def open_info_message(self, title, message):
-        top = customtkinter.CTkToplevel(self.root)
-        top.withdraw()
-        CustomMessageBox(top, title, message, "info")
+        CustomMessageBox(title, message, "info")
 
     def open_error_message(self, title, message):
-        top = customtkinter.CTkToplevel(self.root)
-        top.withdraw()
-        CustomMessageBox(top, title, message, "error")
+        CustomMessageBox(title, message, "error")
 
     def show_separate_music_dialog(self):
         separate_dialog = FilterMusic()
@@ -303,7 +298,17 @@ class MusicCollectionManagerGUI:
 if __name__ == "__main__":
     root = customtkinter.CTk()
     root.title("Music Manager")
-    root.geometry("830x670")
     root.iconbitmap("icons/musicManager.ico")
+
+    screen_width = root.winfo_screenwidth()
+    screen_height = root.winfo_screenheight() - 70
+    # titlebar_height = root.winfo_rooty() - root.winfo_y() - 20
+    window_width = 830
+    window_height = 670
+    window_x = (screen_width - window_width) // 2
+    window_y = (screen_height - window_height) // 2
+    # window_y = (screen_height - window_height - titlebar_height) // 2
+    root.geometry(f"{window_width}x{window_height}+{window_x}+{window_y}")
+
     app = MusicCollectionManagerGUI(root)
     app.run()

@@ -228,19 +228,13 @@ class DuplicateMusicFilter:
             return None
 
     def throw_info_message(self, title, message):
-        top = customtkinter.CTkToplevel(self.dialog)
-        top.withdraw()
-        CustomMessageBox(top, title, message, "info")
+        CustomMessageBox(title, message, "info")
 
     def throw_error_message(self, title, message):
-        top = customtkinter.CTkToplevel(self.dialog)
-        top.withdraw()
-        CustomMessageBox(top, title, message, "error")
+        CustomMessageBox(title, message, "error")
 
     def throw_alert_message(self, title, message):
-        top = customtkinter.CTkToplevel(self.dialog)
-        top.withdraw()
-        CustomMessageBox(top, title, message, "alert")
+        CustomMessageBox(title, message, "alert")
 
     def update_feedback(self, message):
         self.feedback_text.delete(1.0, "end")

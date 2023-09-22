@@ -5,58 +5,81 @@ import threading
 from PIL import Image, ImageTk
 
 class CustomMessageBox(customtkinter.CTkToplevel):
-
-    def play_sound(self, sound_type):
-        def play():
-            if sound_type == "error":
-                winsound.PlaySound("SystemHand", winsound.SND_ALIAS)
-            elif sound_type == "info":
-                winsound.PlaySound("SystemAsterisk", winsound.SND_ALIAS)
-            elif sound_type == "alert":
-                winsound.PlaySound("SystemExclamation", winsound.SND_ALIAS)
-
-        sound_thread = threading.Thread(target=play)
-        sound_thread.start()
-
-    def __init__(self, parent, title, message, icon_type):
-        super().__init__(parent)
-
-        file_path = os.path.dirname(os.path.realpath(__file__))
-
+    def __init__(self, title, message, icon_type):
+        super().__init__()
         customtkinter.set_appearance_mode("system")
         customtkinter.set_default_color_theme("dark-blue")
-        self.title(title)
-        self.geometry("400x190")
 
-        self.iconbitmap(os.path.join(file_path, "icons/error.ico"))
+
+        self.title = title
+        geometry_string = "400x190"
+        self.geometry(geometry_string)
+
+        self.update_idletasks()
+        x = (self.winfo_screenwidth() // 2) - (self.winfo_width() // 2)
+        y = (self.winfo_screenheight() // 2) - (self.winfo_height() // 2)
+        self.geometry("+%d+%d" % (x, y))
+
+        self.resizable(False, False)
+
+
+        self.play_sound(icon_type)
+
+        icon_image, color_text = self.load_icon(icon_type)
+
+        image_type = icon_image + ".ico"
+
+        image = customtkinter.CTkImage(Image.open(image_type), size=(70, 70))
+
+        self.after(250, lambda: self.iconbitmap(icon_image + "bit.ico"))
 
         same_row = customtkinter.CTkFrame(self)
         same_row.pack(fill="x", padx=10, pady=(15, 10))
 
-        if icon_type == "error":
-            image = customtkinter.CTkImage(Image.open(os.path.join(file_path, "icons/error.ico")), size=(70, 70))
-            simage_big = customtkinter.CTkImage(Image.open(os.path.join(file_path, "icons/error.ico")))
-        elif icon_type == "alert":
-            image = customtkinter.CTkImage(Image.open(os.path.join(file_path, "icons/alert.ico")), size=(40, 40))
-            simage_big = customtkinter.CTkImage(Image.open(os.path.join(file_path, "icons/alert.ico")))
-        elif icon_type == "info":
-            image = customtkinter.CTkImage(Image.open(os.path.join(file_path, "icons/info.ico")), size=(40, 40))
-            simage_big = customtkinter.CTkImage(Image.open(os.path.join(file_path, "icons/info.ico")))
-        else:
-            image = customtkinter.CTkImage(Image.open(os.path.join(file_path, "icons/info.ico")), size=(40, 40))
-            simage_big = customtkinter.CTkImage(Image.open(os.path.join(file_path, "icons/info.ico")))
+        try:
+            label = customtkinter.CTkLabel(same_row, image=image, text="")
+            label.pack(side="left", padx=(15, 5), pady=(15, 15))
+        except Exception as e:
+            print("Error: " + str(e))
 
-        self.play_sound(icon_type)
-        
-        label = customtkinter.CTkLabel(same_row, image=image, text="")
-        label.pack(side="left", padx=(25, 5), pady=(15, 15))
-        
-        self.message_label = customtkinter.CTkLabel(same_row, text=message, wraplength=260, font=("Arial", 13))
+        self.message_label = customtkinter.CTkLabel(same_row, text=message, wraplength=250, font=("Arial", 13), justify="left", text_color=color_text)
         self.message_label.pack(side="left", padx=5, pady=(15, 15), expand=True)
-        
-        ok_button = customtkinter.CTkButton(self, text="OK", command=self.destroy)
+
+        ok_button = customtkinter.CTkButton(self, text="OK", command=self.close)
         ok_button.pack(pady=(20, 10))
 
+        self.grab_set()
+        self.focus_set()
+        
+
+    def play_sound(self, sound_type):
+        sound_file = {
+            "error": "SystemHand",
+            "info": "SystemAsterisk",
+            "alert": "SystemExclamation",
+        }.get(sound_type, "SystemAsterisk")
+
+        sound_thread = threading.Thread(target=lambda: winsound.PlaySound(sound_file, winsound.SND_ALIAS))
+        sound_thread.start()
+
+    def load_icon(self, icon_type):
+        icon_file = {
+            "error": ("icons/error", "#FF5733"),
+            "alert": ("icons/alert", "#FFD700"),
+            "info": ("icons/info", "#3366FF"),
+        }.get(icon_type, ("icons/info", "#CCCCCC")) 
+
+        half_path_img = icon_file[0]
+        color_of_text = icon_file[1]
+        return half_path_img, color_of_text
+
+    def close(self):
+        self.destroy()
+
 if __name__ == "__main__":
-    customfileMsg = customtkinter.CTk()
-    customfileMsg.withdraw()
+    app = customtkinter.CTk()
+    app.withdraw()
+
+
+# error_message_box.mainloop()
+# warning_message_box.mainloop()

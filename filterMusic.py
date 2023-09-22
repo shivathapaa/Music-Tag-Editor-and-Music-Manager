@@ -6,7 +6,6 @@ from customMessageBox import CustomMessageBox
 
 class FilterMusic:
     def __init__(self):
-        self.custom_extensions = []
 
         customtkinter.set_appearance_mode("system")
         customtkinter.set_default_color_theme("dark-blue")
@@ -19,6 +18,7 @@ class FilterMusic:
         self.source_folder = customtkinter.StringVar()
         self.destination_folder = customtkinter.StringVar()
 
+        self.custom_extensions = []
         self.create_widgets()
 
 
@@ -26,14 +26,14 @@ class FilterMusic:
         customtkinter.CTkLabel(self.dialog, text="Source Folder:").pack(pady=10)
         self.source_folder_frame = customtkinter.CTkFrame(self.dialog) 
         self.source_folder_frame.pack(fill="x", padx=10, pady=(0, 5))
-        self.source_folder_entry = customtkinter.CTkEntry(self.source_folder_frame, textvariable=self.source_folder, state="disabled")
+        self.source_folder_entry = customtkinter.CTkEntry(self.source_folder_frame, textvariable=self.source_folder)
         self.source_folder_entry.pack(side="left", fill="x", expand=True, padx=(0, 5))
         customtkinter.CTkButton(self.source_folder_frame, text="Select Folder", command=self.select_source_folder).pack(side="right")
 
         customtkinter.CTkLabel(self.dialog, text="Destination Folder:").pack()
         self.destination_folder_frame = customtkinter.CTkFrame(self.dialog)
         self.destination_folder_frame.pack(fill="x", padx=10, pady=(0, 25))
-        self.destination_folder_entry = customtkinter.CTkEntry(self.destination_folder_frame, textvariable=self.destination_folder, state="disabled") 
+        self.destination_folder_entry = customtkinter.CTkEntry(self.destination_folder_frame, textvariable=self.destination_folder) 
         self.destination_folder_entry.pack(side="left", fill="x", expand=True, padx=(0, 5))
         customtkinter.CTkButton(self.destination_folder_frame, text="Select Folder", command=self.select_destination_folder).pack(side="right")
 
@@ -80,11 +80,14 @@ class FilterMusic:
         self.destination_folder.set(folder)
         self.destination_folder_entry.delete(0, "end")
         self.destination_folder_entry.insert(0, folder)
-        # self.dialog.focus_force()
+        self.dialog.focus_force()
 
 
     def get_directory_dialog(self):
-        folder = filedialog.askdirectory()
+        top = customtkinter.CTkToplevel(self.dialog)
+        top.withdraw()
+        folder = filedialog.askdirectory(parent=top)
+        top.destroy()
         return folder
     
     def add_custom_extension(self):
@@ -148,7 +151,7 @@ class FilterMusic:
 
         if not found_music:
             # print('\nNo such file found!')
-            self.show_info_message("Info", "Source folder is empty,  Or,  there are no music files with the selected extenstions.")
+            self.show_info_message("Info", "Source folder is empty.\nOr, there are no music files with the selected extenstions.")
             return
 
         feedback_message += "\nSelected files separated successfully.\n"
@@ -163,21 +166,16 @@ class FilterMusic:
         self.feedback_text.see("end")
 
     def show_info_message(self, title, message):
-        top = customtkinter.CTkToplevel(self.dialog)
-        top.withdraw()
-        CustomMessageBox(top, title, message, "info")
+        CustomMessageBox(title, message, "info")
 
     def show_error_message(self, title, message):
-        top = customtkinter.CTkToplevel(self.dialog)
-        top.withdraw()
-        CustomMessageBox(top, title, message, "error")
+        CustomMessageBox(title, message, "error")
 
     def clear_feedback(self):
         self.feedback_text.delete(1.0, "end")
 
     def run(self):
         self.dialog.mainloop()
-
 
 if __name__ == "__main__":
     app = FilterMusic()
