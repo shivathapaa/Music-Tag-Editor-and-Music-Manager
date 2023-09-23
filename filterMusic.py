@@ -51,7 +51,7 @@ class FilterMusic:
         self.selected_extensions_label.pack(padx=10, pady=(10, 5))
 
 
-        customtkinter.CTkButton(self.dialog, text="Click to Filter Files", command=self.separate_music).pack(pady=(15, 20)) 
+        customtkinter.CTkButton(self.dialog, text="Filter Files", command=self.separate_music).pack(pady=(15, 20)) 
 
         self.feedback_text = customtkinter.CTkTextbox(self.dialog, wrap="word", corner_radius=7)
         self.feedback_text.pack(fill="both", padx=10, pady=5)
@@ -60,11 +60,16 @@ class FilterMusic:
         self.clear_feedback_button = customtkinter.CTkButton(self.dialog, text="Clear Message", command=self.clear_feedback)
         self.clear_feedback_button.pack(anchor="ne", padx=(5, 10),pady=(5,10)) 
         
-        self.description_label = customtkinter.CTkLabel(self.dialog, wraplength=550, justify="center", text="'Filter Files' button filters the selected extension files from other files present in source folder.", font=("Arial", 11))
+
+        self.description_label = customtkinter.CTkLabel(self.dialog, wraplength=480, justify="center", text="By default, there is no extension selected.\nAdd extensions without period (.), and add single extension at a time, like, flac or png or mp4 etc. Extensions are case sensitive.", font=("Arial", 12))
+        self.description_label.pack(pady=(5, 0))
+        self.description_label = customtkinter.CTkLabel(self.dialog, wraplength=550, justify="center", text="For more info visit:\nhttps://github.com/shivathapaa/GUI-for-Music-Manager\n", font=("Arial", 11))
         self.description_label.pack(pady=5)
 
-        self.description_label = customtkinter.CTkLabel(self.dialog, wraplength=480, justify="center", text="By default, there is no extension selected.\nAdd extensions without period (.), and add single extension at a time, like, flac or png or mp4 etc.", font=("Arial", 12))
-        self.description_label.pack(pady=(0, 5))
+        first_message_feedback = "This program filter the files of your selected file type (extension).\n\nFile filtering (this program):\n   - Quickly filters and separates specific file types (e.g., MP3, M4A, txt, bmp, docs, mp4, etc.) from your collection.\n   - Choose your own file type to filter. You can add custom file types (extensions) to the filter.\n   - Helps you keep your collection organized by separating different music file types.\n\n'Filter Files' button filters the selected extension files from other files present in source folder.\n\nFor more info visit:\nhttps://github.com/shivathapaa/GUI-for-Music-Manager\n"
+
+        self.feedback_text.insert("end", first_message_feedback)
+        self.dialog.update()
 
 
     def select_source_folder(self):
@@ -119,7 +124,7 @@ class FilterMusic:
         file_already_exist = 0
 
         if not source_folder or not destination_folder:
-            self.show_error_message("Error", "Please select both source and destination folders.")
+            self.show_error_message("Error! Folders not selected!!", "Please select both source and destination folders.")
             return
 
         file_extensions = tuple(self.custom_extensions)
@@ -129,11 +134,17 @@ class FilterMusic:
 
         feedback_message = ""
         found_music = False
+        elif_executed = False
+        count_alert_inside = 0
+        moved_file_one = False
+
+        feedback_message += f"\n\n----------------------------------------------------NEW START----------------------------------------------------\n\n"
 
         for root, dirs, files in os.walk(source_folder):
             for file in files:
                 if file.endswith(file_extensions):
                     found_music = True
+                    moved_file_one = True
                     source_path = os.path.join(root, file)
                     destination_path = os.path.join(destination_folder, file)
 
@@ -149,19 +160,40 @@ class FilterMusic:
                     self.feedback_text.see("end")
                     self.dialog.update()
 
-        if not found_music:
-            # print('\nNo such file found!')
-            self.show_info_message("Info", "Source folder is empty.\nOr, there are no music files with the selected extenstions.")
-            return
+                elif file and not moved_file_one:
+                    elif_executed = True
+                    found_music = True
+                    if file_extensions and count_alert_inside == 0:
+                        count_alert_inside += 1
+                        self.show_alert_message("Alert! File with selected extension not found!!", "There is no files with the selected extenstion.\n\nYou can try different file extension.")
+
+
+        if not self.custom_extensions:
+            self.show_error_message("Error! File extenstion not added!", "You haven't added the file extension.\n\nYou can add any file type extension to filter like, mp3, flac, m4a, mp4, doc, txt, bmp, png, jpg, and may more.")
+
+        if not found_music and self.custom_extensions:
+            self.show_info_message("Info! Folder empty!!", "Source folder is empty.\n\nThere is no files in source folder.")
+            return    
 
         feedback_message += "\nSelected files separated successfully.\n"
         feedback_message += f"Total files moved: '{counter}'.\n"
         feedback_message += f"No. of Skipped file (already exists): '{file_already_exist}'.\n"
         if file_already_exist > 0:
             feedback_message += f"\nIt filters file by the file name. So, if file already exists then I recommend to verify file metadata before deleting it."
+        
+        already_exist_message = "Files already exist in destination.\n\nNo. of Skipped file (already exists): " + str(file_already_exist)
+        if file_already_exist > 0 and counter == 0:
+            self.show_info_message("Info! File exists!!", already_exist_message)
+        
+        if file_already_exist == 0 and counter > 0:
+            onlysuccessmessage = "Selected files separated successfully.\n\nTotal files moved: " + str(counter) + "\nNo duplicates found."
+            self.show_info_message("Info! Successful!!", onlysuccessmessage)
 
+        if file_already_exist > 0 and counter > 0:
+            successmessage = "Selected files separated successfully.\n\nTotal files moved: " + str(counter) + "\nNo. of Skipped file (already exists): " + str(file_already_exist)
+            self.show_info_message("Info! Successful!!", successmessage)
 
-        self.feedback_text.delete(1.0, "end")  # Clear message
+        # self.feedback_text.delete(1.0, "end")
         self.feedback_text.insert("end", feedback_message)  # Display message
         self.feedback_text.see("end")
 
@@ -170,6 +202,9 @@ class FilterMusic:
 
     def show_error_message(self, title, message):
         CustomMessageBox(title, message, "error")
+
+    def show_alert_message(self, title, message):
+        CustomMessageBox(title, message, "alert")
 
     def clear_feedback(self):
         self.feedback_text.delete(1.0, "end")

@@ -91,14 +91,20 @@ class MusicCollectionManagerGUI:
 
         sameline_frame = customtkinter.CTkFrame(sameline_multi_frame)
         sameline_frame.pack(fill="none", padx=5, pady=5)
-        separate_music_button = customtkinter.CTkButton(sameline_frame, text="Filter Music", command=self.show_separate_music_dialog)
+        separate_music_button = customtkinter.CTkButton(sameline_frame, text="Filter Files", command=self.show_separate_music_dialog)
         separate_music_button.pack(side="left", padx=(5, 10), pady=5)
 
         filter_duplicates_button = customtkinter.CTkButton(sameline_frame, text="Filter Duplicates", command=self.run_filter_duplicates)
         filter_duplicates_button.pack(side="left", padx=(10, 5), pady=5)
 
-        description_label_sec = customtkinter.CTkLabel(self.root, wraplength=730, justify="center", text="Filter Music - Separates the file by extensions like, mp3, flac, txt, doc, and more.\nFilter Duplicates - Filters the duplicate file by comparing different metadata.\n\nThis program renames the music file with the format you selected. If the required information (metadata) is missing, it makes no changes.\n For more info visit: https://github.com/shivathapaa/GUI-for-Music-Manager", font=("Arial", 12))
-        description_label_sec.pack(pady=2)
+        description_label_sec = customtkinter.CTkLabel(self.root, wraplength=730, justify="center", text="Filter Files - Separates the file by extensions like, mp3, flac, txt, doc, and more.\nFilter Duplicates - Filters the duplicate file by comparing different metadata.\n", font=("Arial", 12))
+        description_label_sec.pack(pady=5)
+
+        customtkinter.CTkLabel(self.root, wraplength=500, justify="center", text="For more info visit:\nhttps://github.com/shivathapaa/GUI-for-Music-Manager\n", font=("Arial", 11)).pack(pady=(5, 5))
+
+        first_message = "This 'Music Manager' program manages the music file in the format you select. If the required information (metadata) is missing, it makes no changes.\nFor checking duplicates it uses the filename (renamed and named) which is generated using file metadata. For checking duplicates you can also use 'Filter Duplicates' app to separate duplicates.\n\nThis program: \n   - Organizes your music files by renaming them based on their tags.\n   - Handles various music file formats, including MP3, FLAC, WAV, and many more.\n   - Offers quite a variety of file name formats to choose from:\n           - Title\n           - Title - Artist (e.g. Blinding Lights  - The Weeknd)\n           - Title - Album (e.g. Blinding Lights  - After Hours)\n           - Artist - Title\n           - Title - Album Artist\n   - Has options to choose a file name separator for separating tags:\n           - Hyphen  --  'Name - Name' (e.g. Blinding Lights  - The Weeknd)\n           - Small brackets  --  'Name (Name)' (e.g. Blinding Lights (The Weeknd))\n   - Lets you to choose the destination folder names in different formats:\n           - Artist (e.g. The Weeknd)\n           - Album (e.g. After Hours)\n           - Album Artist\n   - You can choose to keep the Track Number when renaming the file."
+        self.message_text.insert("end", first_message)
+        self.root.update()  
 
 
     def select_mb_music_folder(self):
@@ -123,7 +129,7 @@ class MusicCollectionManagerGUI:
 
     def process_music_collection(self):
         if not self.mb_music_folder or not self.renamed_music_folder:
-            self.open_error_message("Error", "Please select both source and destination folders.")
+            self.open_error_message("Error! Choose folder path!!", "Please select both source and destination folders.")
             return
 
         special_characters = r'[._\[\]!@#$%^&*+=|;:"<>,\'?/\s\-]+$'
@@ -145,10 +151,12 @@ class MusicCollectionManagerGUI:
 
         if not music_files and empty_dirs:
             print('\nEmpty directories found!')
-            self.open_info_message("Info", "Source folder is empty. There are no music files to process.")
+            self.open_info_message("Info! Folder is empty!!", "Source folder is empty. There are no music files to process.")
             return
         
         message = ""
+
+        message += f"\n\n----------------------------------------------------NEW START----------------------------------------------------\n\n"
 
         selected_format = self.rename_format_combobox.get()
         selected_folder_naming = self.folder_naming_combobox.get()
@@ -259,7 +267,7 @@ class MusicCollectionManagerGUI:
 
                 counter += 1
 
-                print(f"\nMoved '{file}' to '{dest_folder}'." if tag.title else f"Moved '{file}' to '{dest_folder}'. (Title is unavailable)")
+                # print(f"\nMoved '{file}' to '{dest_folder}'." if tag.title else f"Moved '{file}' to '{dest_folder}'. (Title is unavailable)")
                 
                 message += f"Moved '{file}' to '{dest_folder}'.\n" if tag.title else f"Moved '{file}' to '{dest_folder}'. (Title is unavailable)\n"
 
@@ -267,11 +275,30 @@ class MusicCollectionManagerGUI:
                 self.message_text.see("end")
                 self.root.update()    
 
-        message += f"\nTotal files managed: '{counter}'."
-        message += f"\nFile already exitsts in destination: '{alert_already_exist}'."
-        message += "\n\nIf source folder is not empty, please check the 'Type' of the file!\nThis program supports '.flac', '.wav', '.mp3', '.WAV', '.Flac', '.MP3', '.FLAC', '.aif', '.m4a' file types."
+        if counter == 0 and alert_already_exist == 0:
+            self.open_info_message("Info! No music files!!", "There is no music files in this folder.\n\nThis program supports '.flac', '.wav', '.mp3', '.WAV', '.Flac', '.MP3', '.FLAC', '.aif', and '.m4a' file types.")
 
-        self.message_text.delete(1.0, "end")
+        message += f"\nTotal files managed: '{counter}'."
+
+        if counter > 0 and alert_already_exist == 0:
+            file_managed_message = "Files have been successfully managed!\n\nTotal files managed: " + str(counter)
+            self.open_info_message("Info! Success!!", file_managed_message)
+            
+        if counter > 0 and alert_already_exist > 0:
+            file_managed_withexisting = "Files have been successfully managed!, and some duplicates are found.\n\nTotal files managed: " + str(counter) + "\nFile already exists in destestination: " + str(alert_already_exist)
+            self.open_info_message("Info! Success!!", file_managed_withexisting)
+            message += f"\nFile already exists in destination: '{alert_already_exist}'."
+            message += f"\nVerify the duplicates before deleting them."
+
+        if alert_already_exist > 0 and counter == 0:
+            already_exist_msg = "All files are found to be duplicates in destination. So, they are not moved.\n\nNumber of file that exists in destination: " + str(alert_already_exist)
+            self.open_alert_message("Alert! Duplicate files found!!", already_exist_msg)
+            message += f"\nFile already exists in destination: '{alert_already_exist}'."
+            message += f"\nVerify the duplicates before deleting them."
+        
+        message += "\n\nIf source folder is not empty, please check the 'Type' of the file!\nThis program supports '.flac', '.wav', '.mp3', '.WAV', '.Flac', '.MP3', '.FLAC', '.aif', and '.m4a' file types."
+
+        # self.message_text.delete(1.0, "end")
         self.message_text.insert("end", message)
         self.message_text.see("end")
 
@@ -281,12 +308,21 @@ class MusicCollectionManagerGUI:
     def open_error_message(self, title, message):
         CustomMessageBox(title, message, "error")
 
+    def open_alert_message(self, title, message):
+        CustomMessageBox(title, message, "alert")
+
     def show_separate_music_dialog(self):
         separate_dialog = FilterMusic()
+        self.message_text.insert("end", "\n\nFilter Files window opened!\n")
+        self.message_text.see("end")
+        self.root.update()    
         separate_dialog.run()
 
     def run_filter_duplicates(self):
         another_dialog = DuplicateMusicFilter()
+        self.message_text.insert("end", "\n\nFilter Duplicates window opened!\n")
+        self.message_text.see("end")
+        self.root.update()    
         another_dialog.run()
         
     def clear_messages(self):

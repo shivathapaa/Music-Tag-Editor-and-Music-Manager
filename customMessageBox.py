@@ -10,9 +10,8 @@ class CustomMessageBox(customtkinter.CTkToplevel):
         customtkinter.set_appearance_mode("system")
         customtkinter.set_default_color_theme("dark-blue")
 
-
-        self.title = title
-        geometry_string = "400x190"
+        self.wm_title(title)
+        geometry_string = "400x200"
         self.geometry(geometry_string)
 
         self.update_idletasks()
@@ -79,7 +78,3 @@ class CustomMessageBox(customtkinter.CTkToplevel):
 if __name__ == "__main__":
     app = customtkinter.CTk()
     app.withdraw()
-
-
-# error_message_box.mainloop()
-# warning_message_box.mainloop()

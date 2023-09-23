@@ -43,18 +43,34 @@ class DuplicateMusicFilter:
         self.duplicate_option.pack(anchor="center", padx=10)
         self.duplicate_option.set("Title and Album")
 
+        self.duplicate_option.configure(command=self.alert_message_option)
+
         customtkinter.CTkButton(self.dialog, text="Filter Duplicates", command=self.filter_duplicates).pack(pady=(25, 10))
 
         self.feedback_text = customtkinter.CTkTextbox(self.dialog, wrap="word", corner_radius=7)
         self.feedback_text.pack(fill="both", padx=10, pady=5)
-        self.feedback_text.configure(height=135, scrollbar_button_color="grey")
+        self.feedback_text.configure(height=210, scrollbar_button_color="grey")
 
         customtkinter.CTkButton(self.dialog, text="Clear Message", command=self.clear_feedback).pack(anchor="e", padx=10, pady=(5, 15))
 
-        description_label_sec = customtkinter.CTkLabel(self.dialog, wraplength=500, justify="center", text="Think twice before choosing single tag while filtering duplicates.\nI recommend using multiple tag options like:\n'Title and Album', 'Title and Artist', and/or 'Title and Album Artist'.\n Using two tag options will be on a safer side. Don't worry, the program works as intended, just choose options wisely.\n", font=("Arial", 12))
-        description_label_sec.pack(pady=4)
+        customtkinter.CTkLabel(self.dialog, wraplength=500, justify="center", text="For more info visit:\nhttps://github.com/shivathapaa/GUI-for-Music-Manager\n", font=("Arial", 11)).pack(pady=(15, 5))
 
-        customtkinter.CTkLabel(self.dialog, wraplength=500, justify="center", text="For more info visit:\nhttps://github.com/shivathapaa/GUI-for-Music-Manager\n", font=("Arial", 10)).pack(pady=2)
+        first_feedback_message = ""
+        first_feedback_message += f"Finding duplicates by comparing metadata takes numerious steps depending on the total number of files used at once. So, you can use small batch at once for very fast performance or use giant batch for moderately fast performance.\n\nFilter Duplicates (this program):\n   - Filters music files by selecting different comparison options. It mainly uses the metadata of the file rather than the filename. You get to choose from the following options:\n          - Title\n          - Artist\n          - Album\n          - Album Artist\n          - Title and Artist\n          - Title and Album\n          - Title and Album Artist\n   - This script can handle a wide range of music file types, ensuring compatibility with popular music formats like .mp3, .flac, .wav, .aif, .m4a, and many more.\n\n\nFor more info visit:\nhttps://github.com/shivathapaa/GUI-for-Music-Manager\n\n"
+        self.feedback_text.insert("end", first_feedback_message)
+        self.dialog.update_idletasks() 
+
+    def alert_message_option(self, event):
+        single_duplicate_option = self.duplicate_option.get()
+        alert_options = ["Title", "Album Name", "Artist", "Album Artist"]
+        alert_feedback_message = ""
+        if single_duplicate_option in alert_options:
+            alert_feedback_message += f"\nYou've chosen single tag! Think twice before choosing single tag while filtering duplicates.\n\nI always recommend using multiple tag options like:\n'Title and Album', 'Title and Artist', and/or 'Title and Album Artist'.\n\nUsing two tag options will keep you on a safer side while making comparision.\n\nNote: When you use larger batch, the program may seem overloaded. But, don't close the program, you'll get results as purposed. Don't worry! the program works as intended, just choose options wisely.\n\nFor more info visit:https://github.com/shivathapaa/GUI-for-Music-Manager"
+            self.update_feedback(alert_feedback_message)
+            self.throw_info_message("Info! Choose options wisely!!", "Think twice before choosing single tag while filtering duplicates.\nI recommend using multiple tag options.\nYou can still use single tag if you want.")
+        else:
+            alert_feedback_message += f"\n\nGreat! you've chosen multiple tag option.\n\nI always recommend using multiple tag options like:\n'Title and Album', 'Title and Artist', and/or 'Title and Album Artist'.\n\nUsing two tag options will keep you on a safer side while making comparision.\n\nNote: When you use larger batch, the program may seem overloaded. But, don't close the program, you'll get results as purposed. Don't worry! the program works as intended, just choose options wisely.\n\nFor more info visit:https://github.com/shivathapaa/GUI-for-Music-Manager\n"
+            self.update_feedback(alert_feedback_message)
 
     def select_source_folder(self):
         folder = self.get_directory_dialog()
@@ -84,7 +100,7 @@ class DuplicateMusicFilter:
         duplicate_option = self.duplicate_option.get()
 
         if not source_folder or not destination_folder:
-            self.throw_error_message("Error", "Please select both source and destination folders.")
+            self.throw_error_message("Error! Path not selected!!", "Please select both source and destination folders.")
             return
 
         if not os.path.exists(destination_folder):
@@ -94,6 +110,8 @@ class DuplicateMusicFilter:
         found_music = False
         duplicates_found = False
         duplicate_file_names = []
+
+        feedback_message += f"\n\n----------------------------------------------------NEW START----------------------------------------------------\n\n"
 
         counterFirstLvl = 0
         counterSecondLvl = 0
@@ -184,16 +202,19 @@ class DuplicateMusicFilter:
                                                                 
                         shutil.move(file_path, destination_path)
                         feedback_message += f"Moved duplicate file: {file}\n"
+                        self.feedback_text.see("end")
                         self.update_feedback(feedback_message)
                     else:
                         duplicate_files[key] = file_path
 
         if not found_music:
-            self.throw_info_message("Info", "Source folder is empty or there are no music files.")
+            self.throw_info_message("Info! Folder empty!!", "Source folder is empty or there are no music files.")
             return
 
         if not duplicates_found:
             feedback_message += f"\nNo duplicates found based on {duplicate_option}.\n"
+            duplicate_not_foundmsg = "There are no duplicates found based on '" + duplicate_option + "'."
+            self.throw_info_message("Info! No duplicate found!!", duplicate_not_foundmsg)
 
         if counterFifthLvl > 0:
             duplicate_file_names_str = ", ".join(duplicate_file_names)
@@ -208,14 +229,20 @@ class DuplicateMusicFilter:
                 feedback_message += f"Third Copy(3) of Duplicates Found. Files moved: {counterThirdLvl}\n"
             if counterFourthLvl > 0:
                 feedback_message += f"Fourth Copy(4) of Duplicates Found. Files moved: {counterFourthLvl}\n"
-                self.throw_alert_message("Alert", "More than four copies found! All four copies are Preserved! Last other copies are replaced in the 'Fourth Copy(4) of Duplicates Found' folder.")
+                self.throw_alert_message("Alert! Multiple copies found!!", "More than four copies found!\nAll four copies are Preserved! But, last other copies are replaced in the 'Fourth Copy(4) of Duplicates Found' folder.")
 
         sum = counterFirstLvl + counterSecondLvl + counterThirdLvl + counterFourthLvl
         feedback_message += f"\nTotal duplicate files moved:  {sum}"
+        last_success_message = "Total duplicate files moved: " + str(sum) 
         if counterFifthLvl > 0:
             feedback_message += f"  +  {counterFifthLvl} (replaced)."
+            last_success_message += " " + str(counterFifthLvl) + " (replaced).\n\nFor more detail, look feedback message box."
+            self.throw_info_message("Info! Successfully filtered!!", last_success_message)
+
+        if sum > 0:
+            self.throw_info_message("Info! Successfully filtered!!", last_success_message)
         
-        self.feedback_text.delete(1.0, "end")
+        # self.feedback_text.delete(1.0, "end")
         self.feedback_text.insert("end", feedback_message)
         self.feedback_text.see("end")
 
@@ -237,7 +264,7 @@ class DuplicateMusicFilter:
         CustomMessageBox(title, message, "alert")
 
     def update_feedback(self, message):
-        self.feedback_text.delete(1.0, "end")
+        # self.feedback_text.delete(1.0, "end")
         self.feedback_text.insert("end", message)
         self.feedback_text.see("end")
         self.dialog.update_idletasks()  # update GUI immediately
