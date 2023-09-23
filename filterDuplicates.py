@@ -118,6 +118,7 @@ class DuplicateMusicFilter:
         counterThirdLvl = 0
         counterFourthLvl = 0
         counterFifthLvl = 0
+        anothercounter = 0
 
         # dictionary to store file paths
         duplicate_files = {}
@@ -160,7 +161,7 @@ class DuplicateMusicFilter:
 
                     if key in duplicate_files:
                         duplicates_found = True
-                        duplicate_subfolder = os.path.join(destination_folder, "Duplicates", f"Duplicates by {duplicate_option}")
+                        duplicate_subfolder = os.path.join(destination_folder, "Duplicates", f"A-01 Duplicates by {duplicate_option}")
                         if not os.path.exists(duplicate_subfolder):
                             os.makedirs(duplicate_subfolder)
                         
@@ -171,7 +172,7 @@ class DuplicateMusicFilter:
                         else:
                             if key not in dup_lvl_two:
                                 dup_lvl_two[key] = file_path
-                                lvl2_multiple_duplicates_folder = os.path.join(destination_folder, "Duplicates", "Second Copy(2) of Duplicates Found")
+                                lvl2_multiple_duplicates_folder = os.path.join(destination_folder, "Duplicates", "A-02 Second Copy(2) of Duplicates Found")
                                 if not os.path.exists(lvl2_multiple_duplicates_folder):
                                     os.makedirs(lvl2_multiple_duplicates_folder)
                                 destination_path = os.path.join(lvl2_multiple_duplicates_folder, file)
@@ -179,7 +180,7 @@ class DuplicateMusicFilter:
                             else:
                                 if key not in dup_lvl_three:
                                     dup_lvl_three[key] = file_path
-                                    lvl3_multiple_duplicates_folder = os.path.join(destination_folder, "Duplicates", "Third Copy(3) Duplicates Found")
+                                    lvl3_multiple_duplicates_folder = os.path.join(destination_folder, "Duplicates", "A-03 Third Copy(3) Duplicates Found")
                                     if not os.path.exists(lvl3_multiple_duplicates_folder):
                                         os.makedirs(lvl3_multiple_duplicates_folder)
                                     destination_path = os.path.join(lvl3_multiple_duplicates_folder, file)
@@ -187,23 +188,27 @@ class DuplicateMusicFilter:
                                 else:
                                     if key not in dup_lvl_four:
                                         dup_lvl_four[key] = file_path
-                                        lvl4_multiple_duplicates_folder = os.path.join(destination_folder, "Duplicates", "Fourth Copy(4) of Duplicates Found")
+                                        lvl4_multiple_duplicates_folder = os.path.join(destination_folder, "Duplicates", "A-04 Fourth Copy(4) of Duplicates Found")
                                         if not os.path.exists(lvl4_multiple_duplicates_folder):
                                             os.makedirs(lvl4_multiple_duplicates_folder)
                                         destination_path = os.path.join(lvl4_multiple_duplicates_folder, file)
                                         counterFourthLvl += 1
                                     else:
-                                        lvl4_multiple_duplicates_folder = os.path.join(destination_folder, "Duplicates", "Fourth Copy(4) of Duplicates Found")
+                                        lvl4_multiple_duplicates_folder = os.path.join(destination_folder, "Duplicates", "A-05 Fifith Copy(4) Renamed File (Duplicates)")
                                         if not os.path.exists(lvl4_multiple_duplicates_folder):
                                             os.makedirs(lvl4_multiple_duplicates_folder)
+                                        duplicate_file_names.append(file)
                                         destination_path = os.path.join(lvl4_multiple_duplicates_folder, file)
                                         counterFifthLvl += 1
-                                        duplicate_file_names.append(file)
+                                        if os.path.exists(destination_path):
+                                            anothercounter += 1
+                                            new_file_path = str(anothercounter) + " " + file
+                                            destination_path = os.path.join(lvl4_multiple_duplicates_folder, new_file_path)
                                                                 
                         shutil.move(file_path, destination_path)
                         feedback_message += f"Moved duplicate file: {file}\n"
                         self.feedback_text.see("end")
-                        self.update_feedback(feedback_message)
+                        # self.update_feedback(feedback_message)
                     else:
                         duplicate_files[key] = file_path
 
@@ -218,29 +223,31 @@ class DuplicateMusicFilter:
 
         if counterFifthLvl > 0:
             duplicate_file_names_str = ", ".join(duplicate_file_names)
-            feedback_message += f"\nALERT! - More than four copies found! All four copies are Preserved! Last other copies are replaced in the 'Fourth Copy(4) of Duplicates Found' folder.\nReplaced Files: {duplicate_file_names_str}\n"
-            feedback_message += f"\nMore than Four Copy(4) of Duplicates Found. Replaced files: {counterFifthLvl}\n"
+            feedback_message += f"\n--------------ALERT! - More than four copies found!--------------\nAll copies are Preserved! Last other copies are renamed in the 'A*05 Fifith Copy(4) Renamed File (Duplicates)' folder.\n\nRenamed Files: {duplicate_file_names_str}\n"
+            feedback_message += f"\nMore than Four Copy(4) of Duplicates Found. All copies are Preserved! Last other copies are renamed in the 'A*05 Fifith Copy(4) Renamed File (Duplicates)' folder. Renamed files:  {counterFifthLvl}\n"
 
         if counterFirstLvl > 0:
             feedback_message += f"\nDuplicates found! Files moved: {counterFirstLvl}\n"
             if counterSecondLvl > 0:
-                feedback_message += f"Second Copy(2) of Duplicates Found. Files moved: {counterSecondLvl}\n"
+                feedback_message += f"Second Copy(2) of Duplicates Found. Files moved:  {counterSecondLvl}\n"
             if counterThirdLvl > 0:
-                feedback_message += f"Third Copy(3) of Duplicates Found. Files moved: {counterThirdLvl}\n"
+                feedback_message += f"Third Copy(3) of Duplicates Found. Files moved:  {counterThirdLvl}\n"
             if counterFourthLvl > 0:
-                feedback_message += f"Fourth Copy(4) of Duplicates Found. Files moved: {counterFourthLvl}\n"
-                self.throw_alert_message("Alert! Multiple copies found!!", "More than four copies found!\nAll four copies are Preserved! But, last other copies are replaced in the 'Fourth Copy(4) of Duplicates Found' folder.")
+                feedback_message += f"Fourth Copy(4) of Duplicates Found. Files moved:  {counterFourthLvl}\n"
+            if counterFifthLvl > 0:
+                feedback_message += f"More than four copy of Duplicates Found. Files changed:  {counterFifthLvl}\n"
 
         sum = counterFirstLvl + counterSecondLvl + counterThirdLvl + counterFourthLvl
         feedback_message += f"\nTotal duplicate files moved:  {sum}"
         last_success_message = "Total duplicate files moved: " + str(sum) 
-        if counterFifthLvl > 0:
-            feedback_message += f"  +  {counterFifthLvl} (replaced)."
-            last_success_message += " " + str(counterFifthLvl) + " (replaced).\n\nFor more detail, look feedback message box."
-            self.throw_info_message("Info! Successfully filtered!!", last_success_message)
 
         if sum > 0:
-            self.throw_info_message("Info! Successfully filtered!!", last_success_message)
+            if counterFifthLvl > 0:
+                feedback_message += f"  +  {counterFifthLvl} (renamed)."
+                last_success_message += "  +  " + str(counterFifthLvl) + " (renamed).\n\nFor more detail, look feedback message box."
+                self.throw_info_message("Info! Successfully filtered!!", last_success_message)
+            else:
+                self.throw_info_message("Info! Successfully filtered!!", last_success_message)
         
         # self.feedback_text.delete(1.0, "end")
         self.feedback_text.insert("end", feedback_message)
