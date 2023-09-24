@@ -194,7 +194,7 @@ class DuplicateMusicFilter:
                                         destination_path = os.path.join(lvl4_multiple_duplicates_folder, file)
                                         counterFourthLvl += 1
                                     else:
-                                        lvl4_multiple_duplicates_folder = os.path.join(destination_folder, "Duplicates", "A-05 Fifith Copy(4) Renamed File (Duplicates)")
+                                        lvl4_multiple_duplicates_folder = os.path.join(destination_folder, "Duplicates", "A-05 Fifith Copy(5) Renamed File (Duplicates)")
                                         if not os.path.exists(lvl4_multiple_duplicates_folder):
                                             os.makedirs(lvl4_multiple_duplicates_folder)
                                         duplicate_file_names.append(file)
@@ -223,8 +223,8 @@ class DuplicateMusicFilter:
 
         if counterFifthLvl > 0:
             duplicate_file_names_str = ", ".join(duplicate_file_names)
-            feedback_message += f"\n--------------ALERT! - More than four copies found!--------------\nAll copies are Preserved! Last other copies are renamed in the 'A*05 Fifith Copy(4) Renamed File (Duplicates)' folder.\n\nRenamed Files: {duplicate_file_names_str}\n"
-            feedback_message += f"\nMore than Four Copy(4) of Duplicates Found. All copies are Preserved! Last other copies are renamed in the 'A*05 Fifith Copy(4) Renamed File (Duplicates)' folder. Renamed files:  {counterFifthLvl}\n"
+            feedback_message += f"\n--------------ALERT! - More than four copies found!--------------\nAll copies are Preserved! Last other copies are renamed in the 'A*05 Fifith Copy(5) Renamed File (Duplicates)' folder.\n\nRenamed Files: {duplicate_file_names_str}\n"
+            feedback_message += f"\nMore than Four Copy(4) of Duplicates Found. All copies are Preserved! Last other copies are renamed in the 'A*05 Fifith Copy(5) Renamed File (Duplicates)' folder. Renamed files:  {counterFifthLvl}\n"
 
         if counterFirstLvl > 0:
             feedback_message += f"\nDuplicates found! Files moved: {counterFirstLvl}\n"
@@ -235,7 +235,7 @@ class DuplicateMusicFilter:
             if counterFourthLvl > 0:
                 feedback_message += f"Fourth Copy(4) of Duplicates Found. Files moved:  {counterFourthLvl}\n"
             if counterFifthLvl > 0:
-                feedback_message += f"More than four copy of Duplicates Found. Files changed:  {counterFifthLvl}\n"
+                feedback_message += f"More than four copy of Duplicates Found. Files renamed:  {counterFifthLvl}\n"
 
         sum = counterFirstLvl + counterSecondLvl + counterThirdLvl + counterFourthLvl
         feedback_message += f"\nTotal duplicate files moved:  {sum}"

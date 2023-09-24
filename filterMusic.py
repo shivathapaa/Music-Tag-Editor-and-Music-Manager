@@ -101,7 +101,7 @@ class FilterMusic:
             extension = "." + extension if not extension.startswith(".") else extension
             self.custom_extensions.append(extension)
             self.custom_extensions_entry.delete(0, "end")
-            self.feedback_text.insert("end", "Added extension: \"" + extension + "\"\n") 
+            self.feedback_text.insert("end", "\nAdded extension: \"" + extension + "\"\n") 
 
             self.update_selected_extensions_label()
 
@@ -134,15 +134,20 @@ class FilterMusic:
 
         feedback_message = ""
         found_music = False
-        elif_executed = False
-        count_alert_inside = 0
         moved_file_one = False
+        file_exists_counter = False
+        singleFile = True
 
-        feedback_message += f"\n\n----------------------------------------------------NEW START----------------------------------------------------\n\n"
+        feedback_inserted = False
+        feedback_message_start = f"\n\n----------------------------------------------------NEW START----------------------------------------------------\n\n"
+        if not feedback_inserted:
+            self.feedback_text.insert("end", feedback_message_start)
+            feedback_inserted = True
 
         for root, dirs, files in os.walk(source_folder):
             for file in files:
                 if file.endswith(file_extensions):
+                    singleFile = False
                     found_music = True
                     moved_file_one = True
                     source_path = os.path.join(root, file)
@@ -150,30 +155,35 @@ class FilterMusic:
 
                     if os.path.exists(destination_path):
                         file_already_exist += 1
-                        feedback_message += f"Skipped file (already exists): {file}\n"
+                        feedback_message = f"Skipped file (already exists): {file}\n"
                     else:
                         shutil.move(source_path, destination_path)
-                        feedback_message += f"Moved file: {file}\n"
+                        feedback_message = f"Moved file: {file}\n"
                         counter += 1
 
                     self.feedback_text.insert("end", feedback_message)
                     self.feedback_text.see("end")
-                    self.dialog.update()
+                    # self.dialog.update()
 
-                elif file and not moved_file_one:
-                    elif_executed = True
+                elif file:
                     found_music = True
-                    if file_extensions and count_alert_inside == 0:
-                        count_alert_inside += 1
-                        self.show_alert_message("Alert! File with selected extension not found!!", "There is no files with the selected extenstion.\n\nYou can try different file extension.")
+                    if moved_file_one:
+                        file_exists_counter = True
+                    elif not moved_file_one:
+                        file_exists_counter = False
 
 
         if not self.custom_extensions:
             self.show_error_message("Error! File extenstion not added!", "You haven't added the file extension.\n\nYou can add any file type extension to filter like, mp3, flac, m4a, mp4, doc, txt, bmp, png, jpg, and may more.")
+            return
 
-        if not found_music and self.custom_extensions:
+        if not found_music and file_extensions:
             self.show_info_message("Info! Folder empty!!", "Source folder is empty.\n\nThere is no files in source folder.")
-            return    
+            return
+        elif not file_exists_counter:
+            if singleFile:
+                self.show_alert_message("Alert! File with selected extension not found!!", "There is no files with the selected extenstion.\n\nYou can try different file extension.")
+                return
 
         feedback_message += "\nSelected files separated successfully.\n"
         feedback_message += f"Total files moved: '{counter}'.\n"
