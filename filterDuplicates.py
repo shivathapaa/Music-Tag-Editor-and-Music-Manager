@@ -67,7 +67,7 @@ class DuplicateMusicFilter:
         if single_duplicate_option in alert_options:
             alert_feedback_message += f"\nYou've chosen single tag! Think twice before choosing single tag while filtering duplicates.\n\nI always recommend using multiple tag options like:\n'Title and Album', 'Title and Artist', and/or 'Title and Album Artist'.\n\nUsing two tag options will keep you on a safer side while making comparision.\n\nNote: When you use larger batch, the program may seem overloaded. But, don't close the program, you'll get results as purposed. Don't worry! the program works as intended, just choose options wisely.\n\nFor more info visit:https://github.com/shivathapaa/GUI-for-Music-Manager"
             self.update_feedback(alert_feedback_message)
-            self.throw_info_message("Info! Choose options wisely!!", "Think twice before choosing single tag while filtering duplicates.\nI recommend using multiple tag options.\nYou can still use single tag if you want.")
+            self.throw_alert_message("Alert! Choose options wisely!!", "Think twice before choosing single tag while filtering duplicates.\nI recommend using multiple tag options.\nYou can still use single tag if you want.")
         else:
             alert_feedback_message += f"\n\nGreat! you've chosen multiple tag option.\n\nI always recommend using multiple tag options like:\n'Title and Album', 'Title and Artist', and/or 'Title and Album Artist'.\n\nUsing two tag options will keep you on a safer side while making comparision.\n\nNote: When you use larger batch, the program may seem overloaded. But, don't close the program, you'll get results as purposed. Don't worry! the program works as intended, just choose options wisely.\n\nFor more info visit:https://github.com/shivathapaa/GUI-for-Music-Manager\n"
             self.update_feedback(alert_feedback_message)
@@ -245,9 +245,9 @@ class DuplicateMusicFilter:
             if counterFifthLvl > 0:
                 feedback_message += f"  +  {counterFifthLvl} (renamed)."
                 last_success_message += "  +  " + str(counterFifthLvl) + " (renamed).\n\nFor more detail, look feedback message box."
-                self.throw_info_message("Info! Successfully filtered!!", last_success_message)
+                self.throw_success_message("Success! Process completed!!", last_success_message)
             else:
-                self.throw_info_message("Info! Successfully filtered!!", last_success_message)
+                self.throw_success_message("Success! Process Completed!!", last_success_message)
         
         # self.feedback_text.delete(1.0, "end")
         self.feedback_text.insert("end", feedback_message)
@@ -269,6 +269,9 @@ class DuplicateMusicFilter:
 
     def throw_alert_message(self, title, message):
         CustomMessageBox(title, message, "alert")
+
+    def throw_success_message(self, title, message):
+        CustomMessageBox(title, message, "success")
 
     def update_feedback(self, message):
         # self.feedback_text.delete(1.0, "end")

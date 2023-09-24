@@ -52,13 +52,20 @@ This application consists of three main components:
 
 > **Note:** *Think Twice before choosing a single tag option for this filter operation.*
 
-This filterDuplicates.py does not check for the extensions while comparing, so I recommend first to filter files using the program [File Filter](###filefilter\(filterMusic.py\)) if necessary.
+   This filterDuplicates.py does not check for the extensions while comparing, so I recommend first to filter files using the program [File Filter](###filefilter\(filterMusic.py\)) if necessary.
+
+### Custom Message-box (customMessageBox.py)
+
+- Messagebox dialog is for the events like success, information, alerts, and errors.
+- Every event is informed in the message-box dialog so that you can track each and every step.
+- You can easily modify the responses here.
 
 ## Installation
 
 ### Executable Version
 
-If you have the executable version of this application (generated using cx_Freeze), simply run the executable file on your computer. You don't need to install Python or any additional packages.
+If you have the [executable version](https://github.com/shivathapaa/GUI-for-Music-Manager/releases) of this application (generated using [cx-Freeze](https://pypi.org/project/cx-Freeze/)), simply run the executable file on your computer. You don't need to install Python or any additional packages. You can start without any problem. <br>
+For more information visit [here](https://github.com/shivathapaa/GUI-for-Music-Manager).
 
 ### Source Code Version
 
@@ -90,30 +97,49 @@ If you have the source code version, follow these steps:
    - Add custom file extensions to filter (e.g., mp3, flac, txt, docs, etc.).
    - Click "Click to Filter Files" to move the selected files.
 
-2. **Filter Duplicates**
+3. **Filter Duplicates**
 
    - Run `filterDuplicates.py`.
    - Specify the source and destination folders.
    - Select the comparison options (multiple-tags recommended).
    - Click "Filter Duplicates" to filter the duplicate files present in the source folder.
 
-## Note
+3. **Message box**
 
-- Ensure that you have backup copies of your music files before using the application, especially when renaming and moving files.
+   - This is just an extension program for generating custom dialog for different events.
+   - You can modify it as you please.
 
 ## Screenshots
 
-- Don't judge by the looks!😉
+- Theme is set based on your system default.
+- Compact yet powerful! 😉
+
 <p align="center">
-  <img src="./images/musicManager.png" alt="Music Manager" width="37%">
-  <img src="./images/filterFiles.png" alt="Filter Files" width="29%">
-  <img src="./images/filterFiles.png" alt="Filter Duplicates" width="29%">
+  <img src="./images/musicManager.png" alt="Music Manager" width="35%">
+  <img src="./images/filterFiles.png" alt="Filter Files" width="31%">
+  <img src="./images/filterFiles.png" alt="Filter Duplicates" width="31%">
+</p>
+
+- A few examples of message-box dialog with different messages.
+
+<p align="center">
+  <img src="./images/info_example_1.png" alt="Info dialog" width="23%">
+  <img src="./images/success_example_1.png" alt="Success dialog" width="23%">
+  <img src="./images/alert_example_1.png" alt="Alert dialog" width="23%">
+  <img src="./images/error_example_1.png" alt="Error dialog" width="23%">
 </p>
 
 
+## Usage Instructions/Notes
+
+- This application has been tested with extreme cases to extend, for checking its reliability.
+- It has been tested with thousands of similar and dissimilar music files. (Gives 100% accuracy. No doubt!)
+  > In spite of the best performance, I still recommend you to ensure that you have a backup copy of your music files before using the application.<br>You should be responsible for your own files.
+- If you notice any problem, please raise an [issue](https://github.com/shivathapaa/GUI-for-Music-Manager/issues).
+
 ## Acknowledgments
 
-- Special thanks to [TinyTag](https://pypi.org/project/tinytag/) for their library.
+- Special thanks to [TinyTag](https://pypi.org/project/tinytag/), [CustomTkinter](https://customtkinter.tomschimansky.com/) and [cx-Freeze](https://pypi.org/project/cx-Freeze/) for their library.
 
 ## Support and Contributions
 
@@ -126,7 +152,8 @@ This application is released under the [MIT License](LICENSE).
 
 ## Future Updates
 
-- I am open to suggestions.
+- Will add a completely different window for sole tags editor purposes.
+- You have something in mind to change or add? I am open to suggestions.
 
 <br>
 

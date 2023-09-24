@@ -53,9 +53,10 @@ class CustomMessageBox(customtkinter.CTkToplevel):
 
     def play_sound(self, sound_type):
         sound_file = {
-            "error": "SystemHand",
+            "error": "SystemIcon",
             "info": "SystemAsterisk",
             "alert": "SystemExclamation",
+            "success": "SystemAsterisk",
         }.get(sound_type, "SystemAsterisk")
 
         sound_thread = threading.Thread(target=lambda: winsound.PlaySound(sound_file, winsound.SND_ALIAS))
@@ -66,6 +67,7 @@ class CustomMessageBox(customtkinter.CTkToplevel):
             "error": ("icons/error", "#FF5733"),
             "alert": ("icons/alert", "#FFD700"),
             "info": ("icons/info", "#3366FF"),
+            "success": ("icons/success", "#00FF00"),
         }.get(icon_type, ("icons/info", "#CCCCCC")) 
 
         half_path_img = icon_file[0]

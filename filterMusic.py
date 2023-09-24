@@ -182,7 +182,7 @@ class FilterMusic:
             return
         elif not file_exists_counter:
             if singleFile:
-                self.show_alert_message("Alert! File with selected extension not found!!", "There is no files with the selected extenstion.\n\nYou can try different file extension.")
+                self.show_alert_message("Alert! Selected .ext file not found!!", "There is no files with the selected extenstion.\n\nYou can try different file extension.")
                 return
 
         feedback_message += "\nSelected files separated successfully.\n"
@@ -191,17 +191,17 @@ class FilterMusic:
         if file_already_exist > 0:
             feedback_message += f"\nIt filters file by the file name. So, if file already exists then I recommend to verify file metadata before deleting it."
         
-        already_exist_message = "Files already exist in destination.\n\nNo. of Skipped file (already exists): " + str(file_already_exist)
+        already_exist_message = "All files already exist in destination.\n\nNo. of Skipped file (already exists): " + str(file_already_exist)
         if file_already_exist > 0 and counter == 0:
             self.show_info_message("Info! File exists!!", already_exist_message)
         
         if file_already_exist == 0 and counter > 0:
             onlysuccessmessage = "Selected files separated successfully.\n\nTotal files moved: " + str(counter) + "\nNo duplicates found."
-            self.show_info_message("Info! Successful!!", onlysuccessmessage)
+            self.show_success_message("Success! Process Completed!!", onlysuccessmessage)
 
         if file_already_exist > 0 and counter > 0:
             successmessage = "Selected files separated successfully.\n\nTotal files moved: " + str(counter) + "\nNo. of Skipped file (already exists): " + str(file_already_exist)
-            self.show_info_message("Info! Successful!!", successmessage)
+            self.show_success_message("Success! Process completed!!", successmessage)
 
         # self.feedback_text.delete(1.0, "end")
         self.feedback_text.insert("end", feedback_message)  # Display message
@@ -215,6 +215,9 @@ class FilterMusic:
 
     def show_alert_message(self, title, message):
         CustomMessageBox(title, message, "alert")
+
+    def show_success_message(self, title, message):
+        CustomMessageBox(title, message, "success")
 
     def clear_feedback(self):
         self.feedback_text.delete(1.0, "end")

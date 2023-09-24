@@ -282,11 +282,11 @@ class MusicCollectionManagerGUI:
 
         if counter > 0 and alert_already_exist == 0:
             file_managed_message = "Files have been successfully managed!\n\nTotal files managed: " + str(counter)
-            self.open_info_message("Info! Success!!", file_managed_message)
+            self.open_success_message("Success! Process Completed!!", file_managed_message)
             
         if counter > 0 and alert_already_exist > 0:
             file_managed_withexisting = "Files have been successfully managed!, and some duplicates are found.\n\nTotal files managed: " + str(counter) + "\nFile already exists in destestination: " + str(alert_already_exist)
-            self.open_info_message("Info! Success!!", file_managed_withexisting)
+            self.open_success_message("Success! Process Completed!!", file_managed_withexisting)
             message += f"\nFile already exists in destination: '{alert_already_exist}'."
             message += f"\nVerify the duplicates before deleting them."
 
@@ -310,6 +310,9 @@ class MusicCollectionManagerGUI:
 
     def open_alert_message(self, title, message):
         CustomMessageBox(title, message, "alert")
+
+    def open_success_message(self, title, message):
+        CustomMessageBox(title, message, "success")
 
     def show_separate_music_dialog(self):
         separate_dialog = FilterMusic()
