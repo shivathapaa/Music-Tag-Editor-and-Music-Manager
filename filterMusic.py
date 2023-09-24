@@ -61,12 +61,12 @@ class FilterMusic:
         self.clear_feedback_button.pack(anchor="ne", padx=(5, 10),pady=(5,10)) 
         
 
-        self.description_label = customtkinter.CTkLabel(self.dialog, wraplength=480, justify="center", text="By default, there is no extension selected.\nAdd extensions without period (.), and add single extension at a time, like, flac or png or mp4 etc. Extensions are case sensitive.", font=("Arial", 12))
+        self.description_label = customtkinter.CTkLabel(self.dialog, wraplength=480, justify="center", text="By default, there is no extension selected.\nAdd single extension at a time, like, flac or png or mp4 etc. Extensions are case sensitive.", font=("Arial", 12))
         self.description_label.pack(pady=(5, 0))
         self.description_label = customtkinter.CTkLabel(self.dialog, wraplength=550, justify="center", text="For more info visit:\nhttps://github.com/shivathapaa/GUI-for-Music-Manager\n", font=("Arial", 11))
         self.description_label.pack(pady=5)
 
-        first_message_feedback = "This program filter the files of your selected file type (extension).\n\nFile filtering (this program):\n   - Quickly filters and separates specific file types (e.g., MP3, M4A, txt, bmp, docs, mp4, etc.) from your collection.\n   - Choose your own file type to filter. You can add custom file types (extensions) to the filter.\n   - Helps you keep your collection organized by separating different music file types.\n\n'Filter Files' button filters the selected extension files from other files present in source folder.\n\nFor more info visit:\nhttps://github.com/shivathapaa/GUI-for-Music-Manager\n"
+        first_message_feedback = "This program filter the files of your selected file type (extension).\n\nFile filtering (this program):\n   - Quickly filters and separates specific file types (e.g., MP3, M4A, flac, aif, txt, bmp, docs, mp4, etc.) from your collection.\n   - Choose your own file type to filter. You can add custom file types (extensions) to the filter.\n   - Helps you keep your collection organized by separating different music file types.\n\n'Filter Files' button filters the selected extension files from other files present in source folder.\n\nFor more info visit:\nhttps://github.com/shivathapaa/GUI-for-Music-Manager\n"
 
         self.feedback_text.insert("end", first_message_feedback)
         self.dialog.update()
@@ -164,6 +164,7 @@ class FilterMusic:
                     self.feedback_text.insert("end", feedback_message)
                     self.feedback_text.see("end")
                     # self.dialog.update()
+                    feedback_message = ""
 
                 elif file:
                     found_music = True
@@ -193,7 +194,7 @@ class FilterMusic:
         
         already_exist_message = "All files already exist in destination.\n\nNo. of Skipped file (already exists): " + str(file_already_exist)
         if file_already_exist > 0 and counter == 0:
-            self.show_info_message("Info! File exists!!", already_exist_message)
+            self.show_alert_message("Alert! All File exists!!", already_exist_message)
         
         if file_already_exist == 0 and counter > 0:
             onlysuccessmessage = "Selected files separated successfully.\n\nTotal files moved: " + str(counter) + "\nNo duplicates found."
