@@ -111,7 +111,11 @@ class DuplicateMusicFilter:
         duplicates_found = False
         duplicate_file_names = []
 
-        feedback_message += f"\n\n----------------------------------------------------NEW START----------------------------------------------------\n\n"
+        feedback_inserted = False
+        feedback_message_start = f"\n\n----------------------------------------------------NEW START----------------------------------------------------\n\n"
+        if not feedback_inserted:
+            self.feedback_text.insert("end", feedback_message_start)
+            feedback_inserted = True
 
         counterFirstLvl = 0
         counterSecondLvl = 0
@@ -206,9 +210,10 @@ class DuplicateMusicFilter:
                                             destination_path = os.path.join(lvl4_multiple_duplicates_folder, new_file_path)
                                                                 
                         shutil.move(file_path, destination_path)
-                        feedback_message += f"Moved duplicate file: {file}\n"
+                        feedback_message = f"Moved duplicate file: {file}\n"
                         self.feedback_text.see("end")
-                        # self.update_feedback(feedback_message)
+                        self.update_feedback(feedback_message)
+                        feedback_message = ""
                     else:
                         duplicate_files[key] = file_path
 

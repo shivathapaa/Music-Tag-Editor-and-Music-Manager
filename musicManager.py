@@ -140,23 +140,32 @@ class MusicCollectionManagerGUI:
         empty_dirs = []
         counter = 0
         alert_already_exist = 0
+        no_file_counter = 0
 
         for root, dirs, files in os.walk(self.mb_music_folder):
             if not dirs and not files:
                 empty_dirs.append(root)
             for file in files:
+                if file:
+                    no_file_counter += 1
                 if file.endswith(('.flac', '.wav', '.mp3', '.WAV', '.Flac', '.MP3', '.FLAC', '.aif', '.m4a')):
                     music_files.append(os.path.join(root, file))
 
 
-        if not music_files and empty_dirs:
+        if empty_dirs and no_file_counter == 0:
             print('\nEmpty directories found!')
-            self.open_info_message("Info! Folder is empty!!", "Source folder is empty. There are no music files to process.")
+            self.open_info_message("Info! Folder is empty!!", "Source folder is empty. There are no files to process.")
             return
+        elif not music_files:
+            self.open_alert_message("Alert! No music files!!", "There is no music files in this folder.\n\nThis program supports '.flac', '.wav', '.mp3', '.WAV', '.Flac', '.MP3', '.FLAC', '.aif', and '.m4a' file types.")
         
         message = ""
 
-        message += f"\n\n----------------------------------------------------NEW START----------------------------------------------------\n\n"
+        feedback_inserted = False
+        feedback_message_start = f"\n\n----------------------------------------------------NEW START----------------------------------------------------\n\n"
+        if not feedback_inserted:
+            self.message_text.insert("end", feedback_message_start)
+            feedback_inserted = True
 
         selected_format = self.rename_format_combobox.get()
         selected_folder_naming = self.folder_naming_combobox.get()
@@ -255,10 +264,11 @@ class MusicCollectionManagerGUI:
 
             if os.path.exists(new_file_path):
                 alert_already_exist += 1
-
-                print(f"\nAlert: File '{new_file_name}' already exists in '{dest_folder}' and won't be moved.")
-
-                message += f"Alert: File '{new_file_name}' already exists in '{dest_folder}' and won't be moved.\n"
+                # print(f"\nAlert: File '{new_file_name}' already exists in '{dest_folder}' and won't be moved.")
+                message = f"Alert: File '{new_file_name}' already exists in '{dest_folder}' and won't be moved.\n"
+                self.message_text.insert("end", message)
+                self.message_text.see("end")
+                message = ""
 
             else:
                 if not os.path.exists(dest_folder):
@@ -273,10 +283,8 @@ class MusicCollectionManagerGUI:
 
                 self.message_text.insert("end", message)
                 self.message_text.see("end")
-                self.root.update()    
-
-        if counter == 0 and alert_already_exist == 0:
-            self.open_info_message("Info! No music files!!", "There is no music files in this folder.\n\nThis program supports '.flac', '.wav', '.mp3', '.WAV', '.Flac', '.MP3', '.FLAC', '.aif', and '.m4a' file types.")
+                self.root.update()
+                message = ""
 
         message += f"\nTotal files managed: '{counter}'."
 
@@ -285,15 +293,15 @@ class MusicCollectionManagerGUI:
             self.open_success_message("Success! Process Completed!!", file_managed_message)
             
         if counter > 0 and alert_already_exist > 0:
-            file_managed_withexisting = "Files have been successfully managed!, and some duplicates are found.\n\nTotal files managed: " + str(counter) + "\nFile already exists in destestination: " + str(alert_already_exist)
+            file_managed_withexisting = "Files have been successfully managed!, and some duplicates are found.\n\nTotal files managed: " + str(counter) + "\nMusic File already exists in destination: " + str(alert_already_exist)
             self.open_success_message("Success! Process Completed!!", file_managed_withexisting)
-            message += f"\nFile already exists in destination: '{alert_already_exist}'."
+            message += f"\nMusic File already exists in destination: '{alert_already_exist}'."
             message += f"\nVerify the duplicates before deleting them."
 
         if alert_already_exist > 0 and counter == 0:
-            already_exist_msg = "All files are found to be duplicates in destination. So, they are not moved.\n\nNumber of file that exists in destination: " + str(alert_already_exist)
+            already_exist_msg = "All files are found to be duplicates in destination. So, they are not moved.\n\nNumber of music file that exists in destination: " + str(alert_already_exist)
             self.open_alert_message("Alert! Duplicate files found!!", already_exist_msg)
-            message += f"\nFile already exists in destination: '{alert_already_exist}'."
+            message += f"\nMusic File already exists in destination: '{alert_already_exist}'."
             message += f"\nVerify the duplicates before deleting them."
         
         message += "\n\nIf source folder is not empty, please check the 'Type' of the file!\nThis program supports '.flac', '.wav', '.mp3', '.WAV', '.Flac', '.MP3', '.FLAC', '.aif', and '.m4a' file types."
