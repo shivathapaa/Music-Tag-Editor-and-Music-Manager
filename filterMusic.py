@@ -102,6 +102,7 @@ class FilterMusic:
             self.custom_extensions.append(extension)
             self.custom_extensions_entry.delete(0, "end")
             self.feedback_text.insert("end", "\nAdded extension: \"" + extension + "\"\n") 
+            self.feedback_text.see("end")
 
             self.update_selected_extensions_label()
 
@@ -140,9 +141,6 @@ class FilterMusic:
 
         feedback_inserted = False
         feedback_message_start = f"\n\n----------------------------------------------------NEW START----------------------------------------------------\n\n"
-        if not feedback_inserted:
-            self.feedback_text.insert("end", feedback_message_start)
-            feedback_inserted = True
 
         for root, dirs, files in os.walk(source_folder):
             for file in files:
@@ -152,6 +150,10 @@ class FilterMusic:
                     moved_file_one = True
                     source_path = os.path.join(root, file)
                     destination_path = os.path.join(destination_folder, file)
+
+                    if not feedback_inserted:
+                        self.feedback_text.insert("end", feedback_message_start)
+                        feedback_inserted = True
 
                     if os.path.exists(destination_path):
                         file_already_exist += 1
