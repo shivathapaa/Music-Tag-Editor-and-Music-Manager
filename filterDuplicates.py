@@ -111,7 +111,8 @@ class DuplicateMusicFilter:
         duplicates_found = False
         duplicate_file_names = []
 
-        feedback_message += f"\n\n----------------------------------------------------NEW START----------------------------------------------------\n\n"
+        feedback_inserted = False
+        feedback_message_start = f"\n\n----------------------------------------------------NEW START----------------------------------------------------\n\n"
 
         counterFirstLvl = 0
         counterSecondLvl = 0
@@ -164,6 +165,7 @@ class DuplicateMusicFilter:
                         if not feedback_inserted:
                             self.feedback_text.insert("end", feedback_message_start)
                             feedback_inserted = True
+
                         duplicate_subfolder = os.path.join(destination_folder, "Duplicates", f"A-01 Duplicates by {duplicate_option}")
                         if not os.path.exists(duplicate_subfolder):
                             os.makedirs(duplicate_subfolder)
