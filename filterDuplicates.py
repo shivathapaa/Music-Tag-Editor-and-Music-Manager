@@ -13,7 +13,9 @@ class DuplicateMusicFilter:
         self.dialog = customtkinter.CTk()
         self.dialog.title("Filter Duplicate Music")
         self.dialog.geometry("550x610")
-        self.dialog.iconbitmap("icons/separate.ico")
+        icon_path = "icons\separate.ico"
+        if os.path.exists(icon_path):
+            self.dialog.iconbitmap(icon_path)
 
         self.source_folder = customtkinter.StringVar()
         self.destination_folder = customtkinter.StringVar()

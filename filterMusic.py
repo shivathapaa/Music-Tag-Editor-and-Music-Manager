@@ -13,7 +13,9 @@ class FilterMusic:
         self.dialog = customtkinter.CTk()
         self.dialog.title("Filter Files")
         self.dialog.geometry("650x600")
-        self.dialog.iconbitmap("icons/separate.ico")
+        icon_path = "icons\separate.ico"
+        if os.path.exists(icon_path):
+            self.dialog.iconbitmap(icon_path)
 
         self.source_folder = customtkinter.StringVar()
         self.destination_folder = customtkinter.StringVar()

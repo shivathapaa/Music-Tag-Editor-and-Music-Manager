@@ -8,6 +8,21 @@ from filterMusic import FilterMusic
 from customMessageBox import CustomMessageBox
 from filterDuplicates import DuplicateMusicFilter
 
+# Library missing error handle for Build
+
+# import os
+# import shutil
+# import re
+# from customMessageBox import CustomMessageBox
+# try:
+#     import customtkinter
+#     from tinytag import TinyTag
+#     from customtkinter import filedialog
+#     from filterMusic import FilterMusic
+#     from filterDuplicates import DuplicateMusicFilter
+# except ImportError as e:
+#     CustomMessageBox("Music Manager Library import error!", "One or more required libraries are missing. Please ensure you didn't delete files.\nProgram will not run as expected unless you download file again, or restore the deleted files!", "error")
+
 
 class MusicCollectionManagerGUI:
     def __init__(self, root):
@@ -345,7 +360,10 @@ class MusicCollectionManagerGUI:
 if __name__ == "__main__":
     root = customtkinter.CTk()
     root.title("Music Manager")
-    root.iconbitmap("icons/musicManager.ico")
+    
+    icon_path_root = "icons\musicManager.ico"
+    if os.path.exists(icon_path_root):
+        root.iconbitmap(icon_path_root)
 
     screen_width = root.winfo_screenwidth()
     screen_height = root.winfo_screenheight() - 70

@@ -25,20 +25,20 @@ class CustomMessageBox:
         icon_image, color_text = self.load_icon(icon_type)
 
         image_path_with_extension = icon_image + ".ico"
-        self.root.after(250, lambda: self.root.iconbitmap(icon_image + "bit.ico"))
-
-        script_directory = os.path.dirname(os.path.abspath(__file__))
-        image_path_relitave = os.path.join(script_directory, image_path_with_extension)
+        icon_path_bitmap = icon_image + "bit.ico"
+        if os.path.exists(icon_path_bitmap):
+            self.root.after(250, lambda: self.root.iconbitmap(icon_path_bitmap))
 
         same_row = ctk.CTkFrame(self.root)
         same_row.pack(fill="x", padx=10, pady=(15, 10))
 
         try:
-            pil_image = Image.open(image_path_relitave)
-            my_image = ctk.CTkImage(light_image=pil_image, dark_image=pil_image, size=(70, 70))
+            if os.path.exists(image_path_with_extension):
+                pil_image = Image.open(image_path_with_extension)
+                my_image = ctk.CTkImage(light_image=pil_image, dark_image=pil_image, size=(70, 70))
 
-            image_label = ctk.CTkLabel(same_row, image=my_image, text="")
-            image_label.pack(side="left", padx=(15, 5), pady=(15, 15))
+                image_label = ctk.CTkLabel(same_row, image=my_image, text="")
+                image_label.pack(side="left", padx=(15, 5), pady=(15, 15))
         except Exception as e:
             print("Error: " + str(e))
 

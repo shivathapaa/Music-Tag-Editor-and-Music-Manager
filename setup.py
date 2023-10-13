@@ -1,7 +1,7 @@
 import sys
 from cx_Freeze import setup, Executable
 
-icon_folder = "images/icons"
+icon_folder = "icons"
 
 build_options = {
     "packages": ["os", "shutil", "re", "Pillow", "tinytag", "customtkinter"],
