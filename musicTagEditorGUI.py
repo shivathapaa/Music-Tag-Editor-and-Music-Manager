@@ -39,7 +39,7 @@ class MusicMetadataEditor:
 
         # Set column headings for the Treeview
         headings = ["File Name", "Title", "#", "Artist", "Album", "Album Artist", "Type"]
-        column_widths = [180, 150, 8, 150, 150, 150, 30]  # Adjust the column widths as needed
+        column_widths = [180, 150, 7, 150, 150, 150, 20]  # Adjust the column widths as needed
         for i, heading in enumerate(headings):
             self.tree.heading(f"#{i}", text=heading)
             self.tree.column(f"#{i}", width=column_widths[i])
@@ -147,13 +147,16 @@ class MusicMetadataEditor:
     def get_music_file_info(self, file_path):
         audio = mutagen.File(file_path, easy=True)
         if audio is not None:
+            type_value = audio.mime[0]
+            if "/" in type_value:
+                type_value = type_value.split("/")[-1]  # Extract file extension
             return (os.path.basename(file_path),
                     audio.get('title', ["N/A"])[0],
                     audio.get('tracknumber', ["N/A"])[0],
                     audio.get('artist', ["N/A"])[0],
                     audio.get('album', ["N/A"])[0],
                     audio.get('albumartist', ["N/A"])[0],
-                    audio.mime[0])
+                    type_value)
         else:
             return (os.path.basename(file_path), "N/A", "N/A", "N/A", "N/A", "N/A", "Unknown")
 
