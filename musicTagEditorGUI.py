@@ -34,12 +34,12 @@ class MusicMetadataEditor:
         self.folder_path_display.grid(row=0, column=1, padx=10, pady=10, sticky='w')
 
         # Create a Treeview widget to display music file information
-        self.tree = ttk.Treeview(self.root, columns=("Title", "Artist", "Album", "Type"))
+        self.tree = ttk.Treeview(self.root, columns=("Title", "Artist", "Album", "Track Number", "Album Artist", "Type"))
         self.tree.grid(row=1, column=0, columnspan=2, sticky='nsew')
 
         # Set column headings for the Treeview
-        headings = ["File Name", "Title", "Track", "Artist", "Album", "Album Artist", "Type"]
-        column_widths = [180, 5, 150, 150, 150, 150, 30]  # Adjust the column widths as needed
+        headings = ["File Name", "Title", "#", "Artist", "Album", "Album Artist", "Type"]
+        column_widths = [180, 150, 8, 150, 150, 150, 30]  # Adjust the column widths as needed
         for i, heading in enumerate(headings):
             self.tree.heading(f"#{i}", text=heading)
             self.tree.column(f"#{i}", width=column_widths[i])
