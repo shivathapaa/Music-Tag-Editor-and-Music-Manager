@@ -143,8 +143,9 @@ class MusicMetadataEditor:
                     if file.endswith(('.mp3', '.flac', '.wav')):  # Adjust for supported file formats
                         file_path = os.path.join(root, file)
                         file_info = self.get_music_file_info(file_path)
-                        self.tree.insert("", "end", values=file_info)
-
+                        # self.tree.insert("", "end", values=file_info)
+                        self.tree.insert("", "end", text=file_info[0], values=file_info[1:])
+                        
     def get_music_file_info(self, file_path):
         audio = mutagen.File(file_path, easy=True)
         if audio is not None:
