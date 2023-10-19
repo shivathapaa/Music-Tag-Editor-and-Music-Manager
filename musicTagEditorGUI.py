@@ -23,7 +23,7 @@ class MusicMetadataEditor:
 
         # Create a Frame to hold the buttons and folder path display
         button_frame = ttk.Frame(self.root)
-        button_frame.grid(row=0, column=0, columnspan=2, sticky='w')
+        button_frame.grid(row=0, column=0, sticky='w')
 
         # Create the "Select Folder" button
         select_folder_button = ttk.Button(button_frame, text="Select Folder", command=self.select_folder)
@@ -123,7 +123,6 @@ class MusicMetadataEditor:
 
         # Configure grid column and row weights for resizing
         self.root.grid_columnconfigure(0, weight=1)
-        self.root.grid_columnconfigure(2, weight=1)
         self.root.grid_rowconfigure(1, weight=1)
 
     def select_folder(self):

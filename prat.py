@@ -34,14 +34,15 @@ class MusicMetadataEditor:
         self.folder_path_display.grid(row=0, column=1, padx=10, pady=10, sticky='w')
 
         # Create a Treeview widget to display music file information
-        self.tree = ttk.Treeview(self.root, columns=("Title", "Artist", "Album", "Type"))
+        self.tree = ttk.Treeview(self.root, columns=("Title", "Artist", "Album", "Track Number", "Album Artist", "Type"))
         self.tree.grid(row=1, column=0, columnspan=2, sticky='nsew')
 
         # Set column headings for the Treeview
-        headings = ["Filename", "Title", "Artist", "Album", "Type"]
+        headings = ["File Name", "Title", "#", "Artist", "Album", "Album Artist", "Type"]
+        column_widths = [180, 150, 8, 150, 150, 150, 30]  # Adjust the column widths as needed
         for i, heading in enumerate(headings):
             self.tree.heading(f"#{i}", text=heading)
-            self.tree.column(f"#{i}", width=200)  # Adjust the column widths as needed
+            self.tree.column(f"#{i}", width=column_widths[i])
 
         # Create a frame for tag editing
         tag_frame = ttk.Frame(self.root)
@@ -149,11 +150,13 @@ class MusicMetadataEditor:
         if audio is not None:
             return (os.path.basename(file_path),
                     audio.get('title', ["N/A"])[0],
+                    audio.get('tracknumber', ["N/A"])[0],
                     audio.get('artist', ["N/A"])[0],
                     audio.get('album', ["N/A"])[0],
+                    audio.get('albumartist', ["N/A"])[0],
                     audio.mime[0])
         else:
-            return (os.path.basename(file_path), "N/A", "N/A", "N/A", "Unknown")
+            return (os.path.basename(file_path), "N/A", "N/A", "N/A", "N/A", "N/A", "Unknown")
 
     def enable_editing(self):
         # Enable the editable entry widgets for tag editing
