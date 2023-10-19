@@ -11,6 +11,25 @@ class MusicMetadataEditor:
         self.root.title("Music Metadata Editor")
         self.folder_path = None  # Store the selected folder path
 
+        # Define a mapping of common metadata keys to format-specific keys
+        self.metadata_key_mapping = {
+            "Title": "title",
+            "Album": "album",
+            "Album Artist": "albumartist",
+            "Artist": "artist",
+            "Comment": "comment",
+            "Track Number": "tracknumber",
+            "Total Tracks": "totaltracks",
+            "Disc": "discnumber",
+            "Total Discs": "totaldiscs",
+            "Year": "date",
+            "Duration": "length",
+            "Bitrate": "bitrate",
+            "Bit-Depth": "bitspersample",
+            "Sample Rate": "samplerate",
+            "Filesize": "file_size"
+        }
+
         self.initialize_ui()
 
     def initialize_ui(self):
@@ -90,29 +109,29 @@ class MusicMetadataEditor:
         year_entry.grid(row=row, column=1, sticky='we')
         duration_label = ttk.Label(tag_frame, text="Duration")
         duration_label.grid(row=row, column=2, sticky='w')
-        duration_entry = ttk.Label(tag_frame, text="N/A")
+        duration_entry = ttk.Label(tag_frame, text="")
         duration_entry.grid(row=row, column=3, sticky='we')
         row += 1
 
         # Create a section for "Bitrate" and "Bit-Depth"
         bitrate_label = ttk.Label(tag_frame, text="Bitrate")
         bitrate_label.grid(row=row, column=0, sticky='w')
-        bitrate_entry = ttk.Label(tag_frame, text="N/A")
+        bitrate_entry = ttk.Label(tag_frame, text="")
         bitrate_entry.grid(row=row, column=1, sticky='we')
         bitdepth_label = ttk.Label(tag_frame, text="Bit-Depth")
         bitdepth_label.grid(row=row, column=2, sticky='w')
-        bitdepth_entry = ttk.Label(tag_frame, text="N/A")
+        bitdepth_entry = ttk.Label(tag_frame, text="")
         bitdepth_entry.grid(row=row, column=3, sticky='we')
         row += 1
 
         # Create a section for "Sample Rate" and "Filesize"
         samplerate_label = ttk.Label(tag_frame, text="Sample Rate")
         samplerate_label.grid(row=row, column=0, sticky='w')
-        samplerate_entry = ttk.Label(tag_frame, text="N/A")
+        samplerate_entry = ttk.Label(tag_frame, text="")
         samplerate_entry.grid(row=row, column=1, sticky='we')
         filesize_label = ttk.Label(tag_frame, text="Filesize")
         filesize_label.grid(row=row, column=2, sticky='w')
-        filesize_entry = ttk.Label(tag_frame, text="N/A")
+        filesize_entry = ttk.Label(tag_frame, text="")
         filesize_entry.grid(row=row, column=3, sticky='we')
         row += 1
 
@@ -125,6 +144,39 @@ class MusicMetadataEditor:
         # Configure grid column and row weights for resizing
         self.root.grid_columnconfigure(0, weight=1)
         self.root.grid_rowconfigure(1, weight=1)
+
+        self.tree.bind("<<TreeviewSelect>>", self.on_treeview_select)
+
+
+    def on_treeview_select(self, event):
+        # Get the selected item from the Treeview
+        selected_item = self.tree.selection()
+        if selected_item:
+            file_name = self.tree.item(selected_item, 'text')
+            file_path = os.path.join(self.folder_path, file_name)
+            audio = mutagen.File(file_path, easy=True)
+            if audio is not None:
+                # Update metadata editor entries with the selected music file's information
+                for key, entry_widget in self.editable_entries.items():
+                    if key in self.metadata_key_mapping and self.metadata_key_mapping[key] in audio:
+                        entry_widget.delete(0, 'end')
+                        entry_widget.insert(0, audio[self.metadata_key_mapping[key]][0])
+                    elif key == "Duration":
+                        entry_widget.config(text=audio.info.length)
+                    elif key == "Bitrate":
+                        entry_widget.config(text=audio.info.bitrate)
+                    elif key == "Bit-Depth":
+                        entry_widget.config(text="")
+                    elif key == "Sample Rate":
+                        entry_widget.config(text=audio.info.sample_rate)
+                    elif key == "Filesize":
+                        entry_widget.config(text=os.path.getsize(file_path))
+                    else:
+                        entry_widget.delete(0, 'end')
+            else:
+                # Reset metadata editor entries if no valid audio file is selected
+                for entry_widget in self.editable_entries.values():
+                    entry_widget.delete(0, 'end')
 
     def select_folder(self):
         folder_path = filedialog.askdirectory()
@@ -140,7 +192,7 @@ class MusicMetadataEditor:
             # Populate the Treeview with music file information
             for root, dirs, files in os.walk(folder_path):
                 for file in files:
-                    if file.endswith(('.mp3', '.flac', '.wav')):  # Adjust for supported file formats
+                    if file.endswith(('.mp3', '.flac', '.wav', '.aif', 'm4a')):  # Adjust for supported file formats
                         file_path = os.path.join(root, file)
                         file_info = self.get_music_file_info(file_path)
                         self.tree.insert("", "end", text=file_info[0], values=file_info[1:])
@@ -152,14 +204,14 @@ class MusicMetadataEditor:
             if "/" in type_value:
                 type_value = type_value.split("/")[-1]  # Extract file extension
             return (os.path.basename(file_path),
-                    audio.get('title', ["N/A"])[0],
-                    audio.get('tracknumber', ["N/A"])[0],
-                    audio.get('artist', ["N/A"])[0],
-                    audio.get('album', ["N/A"])[0],
-                    audio.get('albumartist', ["N/A"])[0],
+                    audio.get('title', [""])[0],
+                    audio.get('tracknumber', [""])[0],
+                    audio.get('artist', [""])[0],
+                    audio.get('album', [""])[0],
+                    audio.get('albumartist', [""])[0],
                     type_value)
         else:
-            return (os.path.basename(file_path), "N/A", "N/A", "N/A", "N/A", "N/A", "Unknown")
+            return (os.path.basename(file_path), "", "", "", "", "", "Unknown")
 
     def enable_editing(self):
         # Enable the editable entry widgets for tag editing
