@@ -1,0 +1,183 @@
+import os
+import tkinter as tk
+from tkinter import ttk
+from tkinter import filedialog
+import mutagen
+from mutagen.easyid3 import EasyID3
+
+class MusicMetadataEditor:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Music Metadata Editor")
+        self.folder_path = None  # Store the selected folder path
+
+        self.initialize_ui()
+
+    def initialize_ui(self):
+        # Set window size to 90% of screen height and width
+        screen_width = self.root.winfo_screenwidth()
+        screen_height = self.root.winfo_screenheight()
+        window_width = int(0.9 * screen_width)
+        window_height = int(0.9 * screen_height)
+        self.root.geometry(f"{window_width}x{window_height}")
+
+        # Create a Frame to hold the buttons and folder path display
+        button_frame = ttk.Frame(self.root)
+        button_frame.grid(row=0, column=0, columnspan=2, sticky='w')
+
+        # Create the "Select Folder" button
+        select_folder_button = ttk.Button(button_frame, text="Select Folder", command=self.select_folder)
+        select_folder_button.grid(row=0, column=0, padx=10, pady=10, sticky='w')
+
+        # Create a read-only text box to display the selected folder path
+        self.folder_path_display = ttk.Entry(button_frame, state='readonly', width=60)
+        self.folder_path_display.grid(row=0, column=1, padx=10, pady=10, sticky='w')
+
+        # Create a Treeview widget to display music file information
+        self.tree = ttk.Treeview(self.root, columns=("Title", "Artist", "Album", "Type"))
+        self.tree.grid(row=1, column=0, columnspan=2, sticky='nsew')
+
+        # Set column headings for the Treeview
+        headings = ["Filename", "Title", "Artist", "Album", "Type"]
+        for i, heading in enumerate(headings):
+            self.tree.heading(f"#{i}", text=heading)
+            self.tree.column(f"#{i}", width=200)  # Adjust the column widths as needed
+
+        # Create a frame for tag editing
+        tag_frame = ttk.Frame(self.root)
+        tag_frame.grid(row=1, column=2, sticky='nsew')
+
+        # Create label and entry widgets for editable information
+        editable_labels = ["Title", "Album", "Album Artist", "Artist", "Genre", "Composer", "Comment"]
+        self.editable_entries = {}
+        row = 0
+        for label in editable_labels:
+            label_widget = ttk.Label(tag_frame, text=label)
+            label_widget.grid(row=row, column=0, sticky='w')
+            entry_widget = ttk.Entry(tag_frame, width=40)
+            entry_widget.grid(row=row, column=1, columnspan=3, sticky='we')
+            self.editable_entries[label] = entry_widget
+            row += 1
+
+        # Create a section for "Track Number" and "Total Tracks"
+        track_number_label = ttk.Label(tag_frame, text="Track Number")
+        track_number_label.grid(row=row, column=0, sticky='w')
+        track_number_entry = ttk.Entry(tag_frame, width=10)
+        track_number_entry.grid(row=row, column=1, sticky='we')
+        total_tracks_label = ttk.Label(tag_frame, text="Total Tracks")
+        total_tracks_label.grid(row=row, column=2, sticky='w')
+        total_tracks_entry = ttk.Entry(tag_frame, width=10)
+        total_tracks_entry.grid(row=row, column=3, sticky='we')
+        row += 1
+
+        # Create a section for "Disc" and "Total Discs"
+        disc_label = ttk.Label(tag_frame, text="Disc")
+        disc_label.grid(row=row, column=0, sticky='w')
+        disc_entry = ttk.Entry(tag_frame, width=10)
+        disc_entry.grid(row=row, column=1, sticky='we')
+        total_discs_label = ttk.Label(tag_frame, text="Total Discs")
+        total_discs_label.grid(row=row, column=2, sticky='w')
+        total_discs_entry = ttk.Entry(tag_frame, width=10)
+        total_discs_entry.grid(row=row, column=3, sticky='we')
+        row += 1
+
+        # Create a section for "Year" and "Duration"
+        year_label = ttk.Label(tag_frame, text="Year")
+        year_label.grid(row=row, column=0, sticky='w')
+        year_entry = ttk.Entry(tag_frame, width=10)
+        year_entry.grid(row=row, column=1, sticky='we')
+        duration_label = ttk.Label(tag_frame, text="Duration")
+        duration_label.grid(row=row, column=2, sticky='w')
+        duration_entry = ttk.Label(tag_frame, text="N/A")
+        duration_entry.grid(row=row, column=3, sticky='we')
+        row += 1
+
+        # Create a section for "Bitrate" and "Bit-Depth"
+        bitrate_label = ttk.Label(tag_frame, text="Bitrate")
+        bitrate_label.grid(row=row, column=0, sticky='w')
+        bitrate_entry = ttk.Label(tag_frame, text="N/A")
+        bitrate_entry.grid(row=row, column=1, sticky='we')
+        bitdepth_label = ttk.Label(tag_frame, text="Bit-Depth")
+        bitdepth_label.grid(row=row, column=2, sticky='w')
+        bitdepth_entry = ttk.Label(tag_frame, text="N/A")
+        bitdepth_entry.grid(row=row, column=3, sticky='we')
+        row += 1
+
+        # Create a section for "Sample Rate" and "Filesize"
+        samplerate_label = ttk.Label(tag_frame, text="Sample Rate")
+        samplerate_label.grid(row=row, column=0, sticky='w')
+        samplerate_entry = ttk.Label(tag_frame, text="N/A")
+        samplerate_entry.grid(row=row, column=1, sticky='we')
+        filesize_label = ttk.Label(tag_frame, text="Filesize")
+        filesize_label.grid(row=row, column=2, sticky='w')
+        filesize_entry = ttk.Label(tag_frame, text="N/A")
+        filesize_entry.grid(row=row, column=3, sticky='we')
+        row += 1
+
+        # Create Edit and Save buttons
+        edit_button = ttk.Button(tag_frame, text="Edit", command=self.enable_editing)
+        edit_button.grid(row=row, column=0, sticky='w')
+        save_button = ttk.Button(tag_frame, text="Save", command=self.save_metadata)
+        save_button.grid(row=row, column=1, sticky='w')
+
+        # Configure grid column and row weights for resizing
+        self.root.grid_columnconfigure(0, weight=1)
+        self.root.grid_columnconfigure(2, weight=1)
+        self.root.grid_rowconfigure(1, weight=1)
+
+    def select_folder(self):
+        folder_path = filedialog.askdirectory()
+        if folder_path:
+            self.folder_path = folder_path
+            self.folder_path_display.config(state='normal')
+            self.folder_path_display.delete(0, 'end')
+            self.folder_path_display.insert(0, folder_path)
+            self.folder_path_display.config(state='readonly')
+            # Clear the Treeview
+            for item in self.tree.get_children():
+                self.tree.delete(item)
+            # Populate the Treeview with music file information
+            for root, dirs, files in os.walk(folder_path):
+                for file in files:
+                    if file.endswith(('.mp3', '.flac', '.wav')):  # Adjust for supported file formats
+                        file_path = os.path.join(root, file)
+                        file_info = self.get_music_file_info(file_path)
+                        self.tree.insert("", "end", values=file_info)
+
+    def get_music_file_info(self, file_path):
+        audio = mutagen.File(file_path, easy=True)
+        if audio is not None:
+            return (os.path.basename(file_path),
+                    audio.get('title', ["N/A"])[0],
+                    audio.get('artist', ["N/A"])[0],
+                    audio.get('album', ["N/A"])[0],
+                    audio.mime[0])
+        else:
+            return (os.path.basename(file_path), "N/A", "N/A", "N/A", "Unknown")
+
+    def enable_editing(self):
+        # Enable the editable entry widgets for tag editing
+        for entry_widget in self.editable_entries.values():
+            entry_widget.config(state='normal')
+
+    def save_metadata(self):
+        # Save the edited metadata
+        selected_item = self.tree.selection()
+        if selected_item:
+            file_name = self.tree.item(selected_item, 'values')[0]
+            file_path = os.path.join(self.folder_path, file_name)
+            audio = EasyID3(file_path)
+            for key, entry_widget in self.editable_entries.items():
+                new_value = entry_widget.get()
+                if new_value:
+                    audio[key] = new_value
+            audio.save()
+            # Disable the editable entry widgets
+            for entry_widget in self.editable_entries.values():
+                entry_widget.delete(0, 'end')
+                entry_widget.config(state='readonly')
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = MusicMetadataEditor(root)
+    root.mainloop()
