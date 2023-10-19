@@ -17,17 +17,19 @@ class MusicMetadataEditor:
             "Album": "album",
             "Album Artist": "albumartist",
             "Artist": "artist",
+            "Genre": "genre",
+            "Composer": "composer",
             "Comment": "comment",
             "Track Number": "tracknumber",
-            "Total Tracks": "totaltracks",
-            "Disc": "discnumber",
-            "Total Discs": "totaldiscs",
+            "Total Tracks": "tracktotal",
+            "Disc": "disc",
+            "Total Discs": "disctotal",
             "Year": "date",
-            "Duration": "length",
+            "Duration": "duration",
             "Bitrate": "bitrate",
-            "Bit-Depth": "bitspersample",
-            "Sample Rate": "samplerate",
-            "Filesize": "file_size"
+            "Bit-Depth": "bits_per_sample",
+            "Sample Rate": "sample_rate",
+            "Filesize": "filesize",
         }
 
         self.initialize_ui()
@@ -70,12 +72,33 @@ class MusicMetadataEditor:
 
         # Create label and entry widgets for editable information
         editable_labels = ["Title", "Album", "Album Artist", "Artist", "Genre", "Composer", "Comment"]
+        additional_editable_labels = ["Track Number", "Total Tracks", "Disc", "Total Discs", "Year"]
+        non_editable_labels = ["Duration", "Bitrate", "Bit-Depth", "Sample Rate", "Filesize"]
+
         self.editable_entries = {}
         row = 0
         for label in editable_labels:
             label_widget = ttk.Label(tag_frame, text=label)
             label_widget.grid(row=row, column=0, sticky='w')
             entry_widget = ttk.Entry(tag_frame, width=40)
+            entry_widget.grid(row=row, column=1, columnspan=3, sticky='we')
+            self.editable_entries[label] = entry_widget
+            row += 1
+
+        # Create additional editable entry widgets
+        for label in additional_editable_labels:
+            label_widget = ttk.Label(tag_frame, text=label)
+            label_widget.grid(row=row, column=0, sticky='w')
+            entry_widget = ttk.Entry(tag_frame, width=10)
+            entry_widget.grid(row=row, column=1, columnspan=3, sticky='we')
+            self.editable_entries[label] = entry_widget
+            row += 1
+
+        # Create non-editable label widgets
+        for label in non_editable_labels:
+            label_widget = ttk.Label(tag_frame, text=label)
+            label_widget.grid(row=row, column=0, sticky='w')
+            entry_widget = ttk.Label(tag_frame, text="")
             entry_widget.grid(row=row, column=1, columnspan=3, sticky='we')
             self.editable_entries[label] = entry_widget
             row += 1
@@ -162,21 +185,28 @@ class MusicMetadataEditor:
                         entry_widget.delete(0, 'end')
                         entry_widget.insert(0, audio[self.metadata_key_mapping[key]][0])
                     elif key == "Duration":
-                        entry_widget.config(text=audio.info.length)
+                        entry_widget.config(text=f"{audio.info.length:.2f} seconds")
                     elif key == "Bitrate":
-                        entry_widget.config(text=audio.info.bitrate)
+                        entry_widget.config(text=f"{audio.info.bitrate / 1000:.1f} kbps")
                     elif key == "Bit-Depth":
-                        entry_widget.config(text="")
+                        entry_widget.config(text=audio.info.bits_per_sample)
                     elif key == "Sample Rate":
-                        entry_widget.config(text=audio.info.sample_rate)
+                        entry_widget.config(text=f"{audio.info.sample_rate / 1000:.1f} kHz")
                     elif key == "Filesize":
-                        entry_widget.config(text=os.path.getsize(file_path))
+                        entry_widget.config(text=f"{os.path.getsize(file_path) / (1024 * 1024):.2f} MB")
+                    elif key in audio:
+                        if isinstance(entry_widget, ttk.Entry):
+                            entry_widget.delete(0, 'end')
+                            entry_widget.insert(0, audio[key][0])
                     else:
-                        entry_widget.delete(0, 'end')
+                        if isinstance(entry_widget, ttk.Entry):
+                            entry_widget.delete(0, 'end')
             else:
                 # Reset metadata editor entries if no valid audio file is selected
                 for entry_widget in self.editable_entries.values():
-                    entry_widget.delete(0, 'end')
+                    if isinstance(entry_widget, ttk.Entry):
+                        entry_widget.delete(0, 'end')
+
 
     def select_folder(self):
         folder_path = filedialog.askdirectory()
