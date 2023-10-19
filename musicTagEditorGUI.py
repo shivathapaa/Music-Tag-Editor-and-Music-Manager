@@ -40,9 +40,10 @@ class MusicMetadataEditor:
         # Set column headings for the Treeview
         headings = ["File Name", "Title", "#", "Artist", "Album", "Album Artist", "Type"]
         column_widths = [180, 150, 7, 150, 150, 150, 20]  # Adjust the column widths as needed
+        column_anchors = ['w', 'w', 'center', 'w', 'w', 'w', 'center']  # Adjust column anchors for alignment
         for i, heading in enumerate(headings):
             self.tree.heading(f"#{i}", text=heading)
-            self.tree.column(f"#{i}", width=column_widths[i])
+            self.tree.column(f"#{i}", width=column_widths[i], anchor=column_anchors[i])
 
         # Create a frame for tag editing
         tag_frame = ttk.Frame(self.root)
