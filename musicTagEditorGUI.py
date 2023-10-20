@@ -22,7 +22,7 @@ class MusicMetadataEditor:
             "Comment": "comment",
             "Track Number": "tracknumber",
             "Total Tracks": "tracktotal",
-            "Disc": "disc",
+            "Disc": "discnumber",
             "Total Discs": "disctotal",
             "Year": "date",
             "Duration": "duration",
@@ -185,7 +185,7 @@ class MusicMetadataEditor:
                         entry_widget.delete(0, 'end')
                         entry_widget.insert(0, audio[self.metadata_key_mapping[key]][0])
                     elif key == "Duration":
-                        entry_widget.config(text=f"{audio.info.length:.2f} seconds")
+                        entry_widget.config(text=f"{audio.info.length / 60:.2f} seconds")
                     elif key == "Bitrate":
                         entry_widget.config(text=f"{audio.info.bitrate / 1000:.1f} kbps")
                     elif key == "Bit-Depth":
