@@ -80,31 +80,13 @@ class MusicMetadataEditor:
         for label in editable_labels:
             label_widget = ttk.Label(tag_frame, text=label)
             label_widget.grid(row=row, column=0, sticky='w')
-            entry_widget = ttk.Entry(tag_frame, width=40)
-            entry_widget.grid(row=row, column=1, columnspan=3, sticky='we')
-            self.editable_entries[label] = entry_widget
-            row += 1
-
-        # Create additional editable entry widgets
-        for label in additional_editable_labels:
-            label_widget = ttk.Label(tag_frame, text=label)
-            label_widget.grid(row=row, column=0, sticky='w')
-            entry_widget = ttk.Entry(tag_frame, width=10)
-            entry_widget.grid(row=row, column=1, columnspan=3, sticky='we')
-            self.editable_entries[label] = entry_widget
-            row += 1
-
-        # Create non-editable label widgets
-        for label in non_editable_labels:
-            label_widget = ttk.Label(tag_frame, text=label)
-            label_widget.grid(row=row, column=0, sticky='w')
-            entry_widget = ttk.Label(tag_frame, text="")
+            entry_widget = ttk.Entry(tag_frame)
             entry_widget.grid(row=row, column=1, columnspan=3, sticky='we')
             self.editable_entries[label] = entry_widget
             row += 1
 
         # Create a section for "Track Number" and "Total Tracks"
-        track_number_label = ttk.Label(tag_frame, text="Track Number")
+        track_number_label = ttk.Label(tag_frame, text="Track")
         track_number_label.grid(row=row, column=0, sticky='w')
         track_number_entry = ttk.Entry(tag_frame, width=10)
         track_number_entry.grid(row=row, column=1, sticky='we')
@@ -112,6 +94,8 @@ class MusicMetadataEditor:
         total_tracks_label.grid(row=row, column=2, sticky='w')
         total_tracks_entry = ttk.Entry(tag_frame, width=10)
         total_tracks_entry.grid(row=row, column=3, sticky='we')
+        self.editable_entries["Track Number"] = track_number_entry
+        self.editable_entries["Total Tracks"] = total_tracks_entry
         row += 1
 
         # Create a section for "Disc" and "Total Discs"
@@ -123,6 +107,8 @@ class MusicMetadataEditor:
         total_discs_label.grid(row=row, column=2, sticky='w')
         total_discs_entry = ttk.Entry(tag_frame, width=10)
         total_discs_entry.grid(row=row, column=3, sticky='we')
+        self.editable_entries["Disc"] = disc_entry
+        self.editable_entries["Total Discs"] = total_discs_entry
         row += 1
 
         # Create a section for "Year" and "Duration"
@@ -134,6 +120,8 @@ class MusicMetadataEditor:
         duration_label.grid(row=row, column=2, sticky='w')
         duration_entry = ttk.Label(tag_frame, text="")
         duration_entry.grid(row=row, column=3, sticky='we')
+        self.editable_entries["Year"] = year_entry
+        self.editable_entries["Duration"] = duration_entry
         row += 1
 
         # Create a section for "Bitrate" and "Bit-Depth"
@@ -145,6 +133,8 @@ class MusicMetadataEditor:
         bitdepth_label.grid(row=row, column=2, sticky='w')
         bitdepth_entry = ttk.Label(tag_frame, text="")
         bitdepth_entry.grid(row=row, column=3, sticky='we')
+        self.editable_entries["Bitrate"] = bitrate_entry
+        self.editable_entries["Bit-Depth"] = bitdepth_entry
         row += 1
 
         # Create a section for "Sample Rate" and "Filesize"
@@ -156,6 +146,8 @@ class MusicMetadataEditor:
         filesize_label.grid(row=row, column=2, sticky='w')
         filesize_entry = ttk.Label(tag_frame, text="")
         filesize_entry.grid(row=row, column=3, sticky='we')
+        self.editable_entries["Sample Rate"] = samplerate_entry
+        self.editable_entries["Filesize"] = filesize_entry
         row += 1
 
         # Create Edit and Save buttons
@@ -185,7 +177,7 @@ class MusicMetadataEditor:
                         entry_widget.delete(0, 'end')
                         entry_widget.insert(0, audio[self.metadata_key_mapping[key]][0])
                     elif key == "Duration":
-                        entry_widget.config(text=f"{audio.info.length / 60:.2f} seconds")
+                        entry_widget.config(text=f"{audio.info.length / 60:.2f} sec")
                     elif key == "Bitrate":
                         entry_widget.config(text=f"{audio.info.bitrate / 1000:.1f} kbps")
                     elif key == "Bit-Depth":
