@@ -11,7 +11,7 @@ class MusicMetadataEditor:
         self.root.title("Music Metadata Editor")
         self.folder_path = None  # Store the selected folder path
 
-        # Define a mapping of common metadata keys to format-specific keys
+        # Define a mapping of metadata keys to format-specific keys
         self.metadata_key_mapping = {
             "Title": "title",
             "Album": "album",
@@ -20,7 +20,7 @@ class MusicMetadataEditor:
             "Genre": "genre",
             "Composer": "composer",
             "Comment": "comment",
-            "Track Number": "tracknumber",
+            "Track": "tracknumber",
             "Total Tracks": "tracktotal",
             "Disc": "discnumber",
             "Total Discs": "disctotal",
@@ -43,25 +43,25 @@ class MusicMetadataEditor:
         self.root.geometry(f"{window_width}x{window_height}")
 
         # Create a Frame to hold the buttons and folder path display
-        button_frame = ttk.Frame(self.root)
-        button_frame.grid(row=0, column=0, sticky='w')
+        folder_selection = ttk.Frame(self.root)
+        folder_selection.grid(row=0, column=0, sticky='w')
 
         # Create the "Select Folder" button
-        select_folder_button = ttk.Button(button_frame, text="Select Folder", command=self.select_folder)
+        select_folder_button = ttk.Button(folder_selection, text="Select Folder", command=self.select_folder)
         select_folder_button.grid(row=0, column=0, padx=10, pady=10, sticky='w')
 
         # Create a read-only text box to display the selected folder path
-        self.folder_path_display = ttk.Entry(button_frame, state='readonly', width=60)
+        self.folder_path_display = ttk.Entry(folder_selection, state='readonly', width=60)
         self.folder_path_display.grid(row=0, column=1, padx=10, pady=10, sticky='w')
 
         # Create a Treeview widget to display music file information
-        self.tree = ttk.Treeview(self.root, columns=("Title", "Artist", "Album", "Track Number", "Album Artist", "Type"))
+        self.tree = ttk.Treeview(self.root, columns=("", "", "", "", "", ""))
         self.tree.grid(row=1, column=0, columnspan=2, sticky='nsew')
 
-        # Set column headings for the Treeview
+        # Column headings for the Treeview
         headings = ["File Name", "Title", "#", "Artist", "Album", "Album Artist", "Type"]
-        column_widths = [180, 150, 7, 150, 150, 150, 20]  # Adjust the column widths as needed
-        column_anchors = ['w', 'w', 'center', 'w', 'w', 'w', 'center']  # Adjust column anchors for alignment
+        column_widths = [180, 150, 7, 150, 150, 150, 20]
+        column_anchors = ['w', 'w', 'center', 'w', 'w', 'w', 'center']  # Column anchors for alignment
         for i, heading in enumerate(headings):
             self.tree.heading(f"#{i}", text=heading)
             self.tree.column(f"#{i}", width=column_widths[i], anchor=column_anchors[i])
@@ -72,8 +72,10 @@ class MusicMetadataEditor:
 
         # Create label and entry widgets for editable information
         editable_labels = ["Title", "Album", "Album Artist", "Artist", "Genre", "Composer", "Comment"]
-        additional_editable_labels = ["Track Number", "Total Tracks", "Disc", "Total Discs", "Year"]
-        non_editable_labels = ["Duration", "Bitrate", "Bit-Depth", "Sample Rate", "Filesize"]
+        left_editable_labels = ["Track", "Disc"]
+        right_editable_labels = ["Total Tracks", "Total Discs"]
+        left_non_editable_labels = ["Bitrate", "Sample Rate"]
+        right_non_editable_labels = ["Bit-Depth", "Filesize"]
 
         self.editable_entries = {}
         row = 0
@@ -85,31 +87,22 @@ class MusicMetadataEditor:
             self.editable_entries[label] = entry_widget
             row += 1
 
-        # Create a section for "Track Number" and "Total Tracks"
-        track_number_label = ttk.Label(tag_frame, text="Track")
-        track_number_label.grid(row=row, column=0, sticky='w')
-        track_number_entry = ttk.Entry(tag_frame, width=10)
-        track_number_entry.grid(row=row, column=1, sticky='we')
-        total_tracks_label = ttk.Label(tag_frame, text="Total Tracks")
-        total_tracks_label.grid(row=row, column=2, sticky='w')
-        total_tracks_entry = ttk.Entry(tag_frame, width=10)
-        total_tracks_entry.grid(row=row, column=3, sticky='we')
-        self.editable_entries["Track Number"] = track_number_entry
-        self.editable_entries["Total Tracks"] = total_tracks_entry
-        row += 1
+        for index in range(min(len(left_editable_labels), len(right_editable_labels))):
+            label = left_editable_labels[index]
+            inner_label = right_editable_labels[index]
 
-        # Create a section for "Disc" and "Total Discs"
-        disc_label = ttk.Label(tag_frame, text="Disc")
-        disc_label.grid(row=row, column=0, sticky='w')
-        disc_entry = ttk.Entry(tag_frame, width=10)
-        disc_entry.grid(row=row, column=1, sticky='we')
-        total_discs_label = ttk.Label(tag_frame, text="Total Discs")
-        total_discs_label.grid(row=row, column=2, sticky='w')
-        total_discs_entry = ttk.Entry(tag_frame, width=10)
-        total_discs_entry.grid(row=row, column=3, sticky='we')
-        self.editable_entries["Disc"] = disc_entry
-        self.editable_entries["Total Discs"] = total_discs_entry
-        row += 1
+            label_widget = ttk.Label(tag_frame, text=label)
+            label_widget.grid(row=row, column=0, sticky='w')
+            entry_widget = ttk.Entry(tag_frame)
+            entry_widget.grid(row=row, column=1, sticky='we')
+            self.editable_entries[label] = entry_widget
+
+            inner_label_widget = ttk.Label(tag_frame, text=inner_label)
+            inner_label_widget.grid(row=row, column=2, sticky='w')
+            inner_entry_widget = ttk.Entry(tag_frame)
+            inner_entry_widget.grid(row=row, column=3, sticky='we')
+            self.editable_entries[inner_label] = inner_entry_widget
+            row += 1
 
         # Create a section for "Year" and "Duration"
         year_label = ttk.Label(tag_frame, text="Year")
@@ -124,31 +117,22 @@ class MusicMetadataEditor:
         self.editable_entries["Duration"] = duration_entry
         row += 1
 
-        # Create a section for "Bitrate" and "Bit-Depth"
-        bitrate_label = ttk.Label(tag_frame, text="Bitrate")
-        bitrate_label.grid(row=row, column=0, sticky='w')
-        bitrate_entry = ttk.Label(tag_frame, text="")
-        bitrate_entry.grid(row=row, column=1, sticky='we')
-        bitdepth_label = ttk.Label(tag_frame, text="Bit-Depth")
-        bitdepth_label.grid(row=row, column=2, sticky='w')
-        bitdepth_entry = ttk.Label(tag_frame, text="")
-        bitdepth_entry.grid(row=row, column=3, sticky='we')
-        self.editable_entries["Bitrate"] = bitrate_entry
-        self.editable_entries["Bit-Depth"] = bitdepth_entry
-        row += 1
+        for index in range(min(len(left_non_editable_labels), len(right_non_editable_labels))):
+            label = left_non_editable_labels[index]
+            inner_label = right_non_editable_labels[index]
 
-        # Create a section for "Sample Rate" and "Filesize"
-        samplerate_label = ttk.Label(tag_frame, text="Sample Rate")
-        samplerate_label.grid(row=row, column=0, sticky='w')
-        samplerate_entry = ttk.Label(tag_frame, text="")
-        samplerate_entry.grid(row=row, column=1, sticky='we')
-        filesize_label = ttk.Label(tag_frame, text="Filesize")
-        filesize_label.grid(row=row, column=2, sticky='w')
-        filesize_entry = ttk.Label(tag_frame, text="")
-        filesize_entry.grid(row=row, column=3, sticky='we')
-        self.editable_entries["Sample Rate"] = samplerate_entry
-        self.editable_entries["Filesize"] = filesize_entry
-        row += 1
+            label_widget = ttk.Label(tag_frame, text=label)
+            label_widget.grid(row=row, column=0, sticky='w')
+            entry_widget = ttk.Label(tag_frame, text="")
+            entry_widget.grid(row=row, column=1, sticky='we')
+            self.editable_entries[label] = entry_widget
+
+            inner_label_widget = ttk.Label(tag_frame, text=inner_label)
+            inner_label_widget.grid(row=row, column=2, sticky='w')
+            inner_entry_widget = ttk.Label(tag_frame, text="")
+            inner_entry_widget.grid(row=row, column=3, sticky='we')
+            self.editable_entries[inner_label] = inner_entry_widget
+            row += 1
 
         # Create Edit and Save buttons
         edit_button = ttk.Button(tag_frame, text="Edit", command=self.enable_editing)
