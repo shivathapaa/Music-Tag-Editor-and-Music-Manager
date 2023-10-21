@@ -54,9 +54,33 @@ class MusicMetadataEditor:
         self.folder_path_display = ttk.Entry(folder_selection, state='readonly', width=60)
         self.folder_path_display.grid(row=0, column=1, padx=10, pady=10, sticky='w')
 
+        # Create a PanedWindow to hold the Treeview and the metadata editor
+        paned_window = ttk.Panedwindow(self.root, orient=tk.HORIZONTAL)
+        paned_window.grid(row=1, column=0, columnspan=2, sticky='nsew')
+        
         # Create a Treeview widget to display music file information
-        self.tree = ttk.Treeview(self.root, columns=("", "", "", "", "", ""))
-        self.tree.grid(row=1, column=0, columnspan=2, sticky='nsew')
+        self.tree = ttk.Treeview(paned_window, columns=("", "", "", "", "", ""))
+        paned_window.add(self.tree)
+
+        # Create a horizontal scrollbar for paned_window and link it to the Treeview
+        tree_scroll_x = ttk.Scrollbar(paned_window, orient=tk.HORIZONTAL, command=self.tree.xview)
+        tree_scroll_x.grid(row=1, column=0, sticky="ew")
+        self.tree['xscrollcommand'] = tree_scroll_x.set
+
+        # Create a vertical scrollbar for paned_window and link it to the Treeview
+        tree_scroll_y = ttk.Scrollbar(paned_window, orient=tk.VERTICAL, command=self.tree.yview)
+        tree_scroll_y.grid(row=1, column=1, sticky="ns")
+        tree_scroll_y.place(relx=1.0, rely=0.0, relheight=0.975, anchor="ne")
+        self.tree['yscrollcommand'] = tree_scroll_y.set
+
+        # for later reference for horizontal and vertical scrollbar
+        # tree_scroll_y = ttk.Scrollbar(tag_frame, orient=tk.VERTICAL, command=self.tree.yview)
+        # tree_scroll_y.pack(fill="y", side="right")
+        # self.tree['yscrollcommand'] = tree_scroll_y.set
+
+        # tree_scroll_x = ttk.Scrollbar(tag_frame, orient=tk.HORIZONTAL, command=self.tree.xview)
+        # tree_scroll_x.pack(fill="both", side="bottom")
+        # self.tree['xscrollcommand'] = tree_scroll_x.set
 
         # Column headings for the Treeview
         headings = ["File Name", "Title", "#", "Artist", "Album", "Album Artist", "Type"]
@@ -64,11 +88,15 @@ class MusicMetadataEditor:
         column_anchors = ['w', 'w', 'center', 'w', 'w', 'w', 'center']  # Column anchors for alignment
         for i, heading in enumerate(headings):
             self.tree.heading(f"#{i}", text=heading)
-            self.tree.column(f"#{i}", width=column_widths[i], anchor=column_anchors[i])
+            self.tree.column(f"#{i}", width=column_widths[i], anchor=column_anchors[i], stretch=False)
 
         # Create a frame for tag editing
         tag_frame = ttk.Frame(self.root)
         tag_frame.grid(row=1, column=2, sticky='nsew')
+
+        # # Create a frame for tag editing and add it to the PanedWindow  
+        # tag_frame = ttk.Frame(paned_window)
+        # paned_window.add(tag_frame)
 
         # Create label and entry widgets for editable information
         editable_labels = ["Title", "Album", "Album Artist", "Artist", "Genre", "Composer", "Comment"]
@@ -143,6 +171,10 @@ class MusicMetadataEditor:
         # Configure grid column and row weights for resizing
         self.root.grid_columnconfigure(0, weight=1)
         self.root.grid_rowconfigure(1, weight=1)
+
+        # Add weights to the PanedWindow's components for resizing
+        paned_window.grid_rowconfigure(0, weight=1)
+        paned_window.grid_columnconfigure(0, weight=1)
 
         self.tree.bind("<<TreeviewSelect>>", self.on_treeview_select)
 
