@@ -11,6 +11,8 @@ class MusicMetadataEditor:
         self.root.title("Music Metadata Editor")
         self.folder_path = None  # Store the selected folder path
 
+        self.editable = False  # Add an editable flag
+
         # Define a mapping of metadata keys to format-specific keys
         self.metadata_key_mapping = {
             "Title": "title",
@@ -107,7 +109,7 @@ class MusicMetadataEditor:
         column_anchors = ['w', 'w', 'center', 'w', 'w', 'w', 'center']  # Column anchors for alignment
         # total_width = sum(column_widths)
         for i, heading in enumerate(headings):
-            self.tree.heading(f"#{i}", text=heading)
+            self.tree.heading(f"#{i}", text=heading, command=lambda col=i: self.sort_treeview(col, False))
             self.tree.column(f"#{i}", width=column_widths[i], anchor=column_anchors[i], stretch=False)
 
             # if i == len(headings) - 1:
@@ -189,8 +191,8 @@ class MusicMetadataEditor:
             row += 1
 
         # Create Edit and Save buttons
-        edit_button = ttk.Button(tag_frame, text="Edit", command=self.enable_editing)
-        edit_button.grid(row=row, column=0, sticky='w')
+        self.edit_button = ttk.Button(tag_frame, text="Edit Tags", command=self.enable_editing)
+        self.edit_button.grid(row=row, column=0, sticky='w')
         save_button = ttk.Button(tag_frame, text="Save", command=self.save_metadata)
         save_button.grid(row=row, column=2, sticky='w')
 
@@ -207,6 +209,23 @@ class MusicMetadataEditor:
         paned_window.grid_columnconfigure(0, weight=1)
 
         self.tree.bind("<<TreeviewSelect>>", self.on_treeview_select)
+
+    def sort_treeview(self, col, reverse):
+        # Exclude "Type" column from sorting
+        if col == 6:  # Adjust the column index accordingly
+            return
+
+        items = [(self.tree.set(item, col), item) for item in self.tree.get_children('')]
+        items.sort(reverse=reverse)
+
+        # Rearrange items in sorted positions
+        for index, (val, item) in enumerate(items):
+            self.tree.move(item, '', index)
+
+        # Reverse sort next time
+        self.tree.heading(col, command=lambda: self.sort_treeview(col, not reverse))
+
+
 
 
     def on_treeview_select(self, event):
@@ -282,26 +301,42 @@ class MusicMetadataEditor:
             return (os.path.basename(file_path), "", "", "", "", "", "Unknown")
 
     def enable_editing(self):
+        self.editable = not self.editable  # Toggle the editable flag and set entry widgets accordingly
         # Enable the editable entry widgets for tag editing
         for entry_widget in self.editable_entries.values():
             entry_widget.config(state='normal')
 
+        for inner_entry_widget in self.editable_entries.values():
+            inner_entry_widget.config(state='normal')
+
+
+        self.edit_button.config(text="Save Tags" if self.editable else "Edit Tags")
+
     def save_metadata(self):
+        if self.editable:
+            self.enable_editing()
+
         # Save the edited metadata
         selected_item = self.tree.selection()
         if selected_item:
-            file_name = self.tree.item(selected_item, 'values')[0]
+            file_name = self.tree.item(selected_item, 'text')
+            print(file_name)
             file_path = os.path.join(self.folder_path, file_name)
-            audio = EasyID3(file_path)
-            for key, entry_widget in self.editable_entries.items():
-                new_value = entry_widget.get()
-                if new_value:
-                    audio[key] = new_value
-            audio.save()
-            # Disable the editable entry widgets
-            for entry_widget in self.editable_entries.values():
-                entry_widget.delete(0, 'end')
-                entry_widget.config(state='readonly')
+            print(file_path)
+            try:
+                audio = EasyID3(file_path)
+                for key, entry_widget in self.editable_entries.items():
+                    new_value = entry_widget.get()
+                    if new_value:
+                        audio[key] = new_value
+                audio.save()
+                # Disable the editable entry widgets
+                for entry_widget in self.editable_entries.values():
+                    entry_widget.delete(0, 'end')
+                    entry_widget.config(state='readonly')
+            except Exception as e:
+                # Handle the exception, e.g., show an error message to the user
+                print(f"An error occurred: {e}")
 
 if __name__ == "__main__":
     root = tk.Tk()
