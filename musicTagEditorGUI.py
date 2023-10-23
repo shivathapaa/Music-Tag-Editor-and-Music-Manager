@@ -1,9 +1,13 @@
 import os
+import io
 import tkinter as tk
 from tkinter import ttk
 from tkinter import filedialog
 import mutagen
+from mutagen.id3 import APIC
 from mutagen.easyid3 import EasyID3
+from PIL import Image, ImageTk
+
 
 class MusicMetadataEditor:
     def __init__(self, root):
@@ -58,6 +62,7 @@ class MusicMetadataEditor:
 
         # Create a PanedWindow to hold the Treeview
         paned_window = ttk.Panedwindow(self.root, orient=tk.HORIZONTAL)
+        # paned_window.minsize(width=100)
         paned_window.grid(row=1, column=0, columnspan=2, sticky='nsew', padx=10, pady=(5, 25))
 
         # Create a Treeview widget to display music file information
@@ -190,18 +195,30 @@ class MusicMetadataEditor:
             self.editable_entries[inner_label] = inner_entry_widget
             row += 1
 
+        # buttons_and_image_frame = ttk.Frame(tag_frame)
+        # buttons_and_image_frame.grid(row=row, column=0, columnspan=4, sticky='nsew')
+        
+        # Create the "Album Art" view and button
+        self.album_art_label = ttk.Label(tag_frame)
+        self.album_art_label.grid(row=row, column=1, columnspan=4, rowspan=4, sticky='nsew', pady=(15, 10))
+        row += 4
+
+        album_art_button = ttk.Button(tag_frame, text="Select Album Art", command=self.select_album_art)
+        album_art_button.grid(row=row, column=1, columnspan=2, sticky='nsew', padx=(6, 0), pady=5)
+        row += 1
+
         # Create Edit and Save buttons
         self.edit_button = ttk.Button(tag_frame, text="Edit Tags", command=self.enable_editing)
-        self.edit_button.grid(row=row, column=0, sticky='w')
+        self.edit_button.grid(row=row, column=0, columnspan=2, sticky='nsew', padx=2, pady=5)
         save_button = ttk.Button(tag_frame, text="Save", command=self.save_metadata)
-        save_button.grid(row=row, column=2, sticky='w')
+        save_button.grid(row=row, column=2, columnspan=2, sticky='nsew', padx=2, pady=5)
 
         # Configure grid column and row weights for resizing
         self.root.grid_columnconfigure(0, weight=1)
         self.root.grid_rowconfigure(1, weight=1)
 
         # Configure the grid column and row weights for resizing
-        tag_frame.grid_rowconfigure(12, weight=1)  # Make the first row expand vertically
+        tag_frame.grid_rowconfigure(19, weight=1)  # Make the first row expand vertically
         tag_frame.grid_columnconfigure((1, 3), weight=1)  # Make the second column expand horizontally
 
         # Add weights to the PanedWindow's components for resizing
@@ -226,6 +243,13 @@ class MusicMetadataEditor:
         self.tree.heading(col, command=lambda: self.sort_treeview(col, not reverse))
 
 
+    def select_album_art(self):
+        album_art_path = filedialog.askopenfilename()
+        if album_art_path:
+            self.album_art_path_display.config(state='normal')
+            self.album_art_path_display.delete(0, 'end')
+            self.album_art_path_display.insert(0, album_art_path)
+            self.album_art_path_display.config(state='readonly')
 
 
     def on_treeview_select(self, event):
@@ -258,11 +282,32 @@ class MusicMetadataEditor:
                     else:
                         if isinstance(entry_widget, ttk.Entry):
                             entry_widget.delete(0, 'end')
+
+                # Display the album art image if available
+                # Check if album art is available in the ID3 tags
+                if 'APIC:' in audio:
+                    album_art = audio['APIC:'].data
+                    if album_art:
+                        image = Image.open(io.BytesIO(album_art))
+                        width, height = 200, 200
+                        image = image.resize((width, height), Image.BILINEAR)
+                        photo = ImageTk.PhotoImage(image)
+                                # Configure the label with the resized image
+                        self.album_art_label.config(image=photo)
+                        self.album_art_label.image = photo  # Keep a reference to prevent garbage collection
+                    else:
+                        # Clear the label if the album art is empty
+                        self.album_art_label.config(image=None)
+                        print("\n\n\n\n\nfirst else")
+                else:
+                    # Clear the label if no album art is found in the ID3 tags
+                    self.album_art_label.config(image=None)
+                    print("\n\n\n\n\n\nsecond first else")
             else:
-                # Reset metadata editor entries if no valid audio file is selected
+                # Reset metadata editor entries and clear the album art label
                 for entry_widget in self.editable_entries.values():
-                    if isinstance(entry_widget, ttk.Entry):
-                        entry_widget.delete(0, 'end')
+                    entry_widget.delete(0, 'end')
+                self.album_art_label.config(image=None)
 
 
     def select_folder(self):
@@ -310,11 +355,14 @@ class MusicMetadataEditor:
             inner_entry_widget.config(state='normal')
 
 
-        self.edit_button.config(text="Save Tags" if self.editable else "Edit Tags")
+        self.edit_button.config(text="Cancel" if self.editable else "Edit Tags")
 
     def save_metadata(self):
         if self.editable:
             self.enable_editing()
+
+        # Get the album art path
+        album_art_path = self.album_art_path_display.get()
 
         # Save the edited metadata
         selected_item = self.tree.selection()
@@ -329,11 +377,21 @@ class MusicMetadataEditor:
                     new_value = entry_widget.get()
                     if new_value:
                         audio[key] = new_value
+
+                # Handle album art
+                if album_art_path:
+                    # Open the image file and add it to the ID3 tag
+                    with open(album_art_path, 'rb') as album_art_file:
+                        album_art_data = album_art_file.read()
+                        audio.tags.add(APIC(3, 'image/jpeg', 3, 'Front cover', album_art_data))
+
                 audio.save()
                 # Disable the editable entry widgets
                 for entry_widget in self.editable_entries.values():
                     entry_widget.delete(0, 'end')
                     entry_widget.config(state='readonly')
+                self.album_art_path_display.delete(0, 'end')
+                self.album_art_path_display.config(state='readonly')
             except Exception as e:
                 # Handle the exception, e.g., show an error message to the user
                 print(f"An error occurred: {e}")
