@@ -54,51 +54,77 @@ class MusicMetadataEditor:
         self.folder_path_display = ttk.Entry(folder_selection, state='readonly', width=60)
         self.folder_path_display.grid(row=0, column=1, padx=10, pady=10, sticky='w')
 
-        # Create a PanedWindow to hold the Treeview and the metadata editor
+        # Create a PanedWindow to hold the Treeview
         paned_window = ttk.Panedwindow(self.root, orient=tk.HORIZONTAL)
         paned_window.grid(row=1, column=0, columnspan=2, sticky='nsew')
-        
+
         # Create a Treeview widget to display music file information
         self.tree = ttk.Treeview(paned_window, columns=("", "", "", "", "", ""))
-        paned_window.add(self.tree)
+        paned_window.add(self.tree, weight=2)
 
-        # Create a horizontal scrollbar for paned_window and link it to the Treeview
-        tree_scroll_x = ttk.Scrollbar(paned_window, orient=tk.HORIZONTAL, command=self.tree.xview)
-        tree_scroll_x.grid(row=1, column=0, sticky="ew")
-        self.tree['xscrollcommand'] = tree_scroll_x.set
+        # Create a style for the Treeview
+        style = ttk.Style()
+        style.configure("Treeview", padding=(0, 0, 15, 15))
 
-        # Create a vertical scrollbar for paned_window and link it to the Treeview
-        tree_scroll_y = ttk.Scrollbar(paned_window, orient=tk.VERTICAL, command=self.tree.yview)
-        tree_scroll_y.grid(row=1, column=1, sticky="ns")
-        tree_scroll_y.place(relx=1.0, rely=0.0, relheight=0.975, anchor="ne")
-        self.tree['yscrollcommand'] = tree_scroll_y.set
+        # Apply the style to the Treeview
+        self.tree.config(style="Treeview")
 
-        # for later reference for horizontal and vertical scrollbar
-        # tree_scroll_y = ttk.Scrollbar(tag_frame, orient=tk.VERTICAL, command=self.tree.yview)
-        # tree_scroll_y.pack(fill="y", side="right")
+        # Add vertical scrollbar
+        tree_y_scrollbar = ttk.Scrollbar(self.tree, orient="vertical", command=self.tree.yview)
+        self.tree.configure(yscrollcommand=tree_y_scrollbar.set)
+        tree_y_scrollbar.pack(side="right", fill="y")
+
+        # Add horizontal scrollbar
+        tree_x_scrollbar = ttk.Scrollbar(self.tree, orient="horizontal", command=self.tree.xview)
+        self.tree.configure(xscrollcommand=tree_x_scrollbar.set)
+        tree_x_scrollbar.pack(side="bottom", fill="x")
+
+
+        # # Create a horizontal scrollbar for paned_window and link it to the Treeview
+        # tree_scroll_x = ttk.Scrollbar(paned_window, orient=tk.HORIZONTAL, command=self.tree.xview)
+        # tree_scroll_x.grid(row=1, column=0, sticky="ew")
+        # self.tree['xscrollcommand'] = tree_scroll_x.set
+
+        # # Create a vertical scrollbar for paned_window and link it to the Treeview
+        # tree_scroll_y = ttk.Scrollbar(paned_window, orient=tk.VERTICAL, command=self.tree.yview)
+        # tree_scroll_y.grid(row=1, column=1, sticky="ns")
+        # tree_scroll_y.place(relx=1.0, rely=0.0, relheight=0.975, anchor="ne")
         # self.tree['yscrollcommand'] = tree_scroll_y.set
 
-        # tree_scroll_x = ttk.Scrollbar(tag_frame, orient=tk.HORIZONTAL, command=self.tree.xview)
-        # tree_scroll_x.pack(fill="both", side="bottom")
+        # # for later reference for horizontal and vertical scrollbar
+        # tree_scroll_y = ttk.Scrollbar(self.tree, orient=tk.VERTICAL, command=self.tree.yview)
+        # self.tree['yscrollcommand'] = tree_scroll_y.set
+        # tree_scroll_y.pack(fill="y", side="right")
+
+        # tree_scroll_x = ttk.Scrollbar(self.tree, orient=tk.HORIZONTAL, command=self.tree.xview)
         # self.tree['xscrollcommand'] = tree_scroll_x.set
+        # tree_scroll_x.pack(fill="both", side="bottom")
+        
 
         # Column headings for the Treeview
         headings = ["File Name", "Title", "#", "Artist", "Album", "Album Artist", "Type"]
-        column_widths = [180, 150, 7, 150, 150, 150, 20]
+        column_widths = [180, 160, 30, 160, 160, 170, 60]
         column_anchors = ['w', 'w', 'center', 'w', 'w', 'w', 'center']  # Column anchors for alignment
+        # total_width = sum(column_widths)
         for i, heading in enumerate(headings):
             self.tree.heading(f"#{i}", text=heading)
             self.tree.column(f"#{i}", width=column_widths[i], anchor=column_anchors[i], stretch=False)
 
+            # if i == len(headings) - 1:
+            #     self.tree.column(f"#{i}", width=column_widths[i], anchor=column_anchors[i], stretch=True)      
+            # else:
+            #     self.tree.column(f"#{i}", width=column_widths[i], anchor=column_anchors[i], stretch=False)
+            
+
         # Create a frame for tag editing
-        tag_frame = ttk.Frame(self.root)
-        tag_frame.grid(row=1, column=2, sticky='nsew')
+        # tag_frame = ttk.Frame(self.root)
+        # tag_frame.grid(row=1, column=2, sticky='nsew')
 
-        # # Create a frame for tag editing and add it to the PanedWindow  
-        # tag_frame = ttk.Frame(paned_window)
-        # paned_window.add(tag_frame)
+        # # # Create a frame for tag editing and add it to the PanedWindow  
+        tag_frame = ttk.Frame(paned_window)
+        paned_window.add(tag_frame)
 
-        # Create label and entry widgets for editable information
+        # Create label and entry widgets for editable and non-editable information
         editable_labels = ["Title", "Album", "Album Artist", "Artist", "Genre", "Composer", "Comment"]
         left_editable_labels = ["Track", "Disc"]
         right_editable_labels = ["Total Tracks", "Total Discs"]
@@ -166,11 +192,15 @@ class MusicMetadataEditor:
         edit_button = ttk.Button(tag_frame, text="Edit", command=self.enable_editing)
         edit_button.grid(row=row, column=0, sticky='w')
         save_button = ttk.Button(tag_frame, text="Save", command=self.save_metadata)
-        save_button.grid(row=row, column=1, sticky='w')
+        save_button.grid(row=row, column=2, sticky='w')
 
         # Configure grid column and row weights for resizing
         self.root.grid_columnconfigure(0, weight=1)
         self.root.grid_rowconfigure(1, weight=1)
+
+        # Configure the grid column and row weights for resizing
+        tag_frame.grid_rowconfigure(12, weight=1)  # Make the first row expand vertically
+        tag_frame.grid_columnconfigure((1, 3), weight=1)  # Make the second column expand horizontally
 
         # Add weights to the PanedWindow's components for resizing
         paned_window.grid_rowconfigure(0, weight=1)
