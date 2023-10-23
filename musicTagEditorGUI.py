@@ -4,6 +4,7 @@ import tkinter as tk
 from tkinter import ttk
 from tkinter import filedialog
 import mutagen
+import customtkinter
 from mutagen.id3 import APIC
 from mutagen.easyid3 import EasyID3
 from PIL import Image, ImageTk
@@ -14,6 +15,9 @@ class MusicMetadataEditor:
         self.root = root
         self.root.title("Music Metadata Editor")
         self.folder_path = None  # Store the selected folder path
+
+        customtkinter.set_appearance_mode("system")
+        customtkinter.set_default_color_theme("dark-blue")
 
         self.editable = False  # Add an editable flag
 
@@ -49,86 +53,61 @@ class MusicMetadataEditor:
         self.root.geometry(f"{window_width}x{window_height}")
 
         # Create a Frame to hold the buttons and folder path display
-        folder_selection = ttk.Frame(self.root)
+        folder_selection = customtkinter.CTkFrame(self.root)
         folder_selection.grid(row=0, column=0, sticky='w')
 
         # Create the "Select Folder" button
-        select_folder_button = ttk.Button(folder_selection, text="Select Folder", command=self.select_folder)
-        select_folder_button.grid(row=0, column=0, padx=10, pady=10, sticky='w')
+        select_folder_button = customtkinter.CTkButton(folder_selection, text="Select Folder", command=self.select_folder)
+        select_folder_button.grid(row=0, column=0, padx=10, pady=10)
 
         # Create a read-only text box to display the selected folder path
-        self.folder_path_display = ttk.Entry(folder_selection, state='readonly', width=60)
-        self.folder_path_display.grid(row=0, column=1, padx=10, pady=10, sticky='w')
+        self.folder_path_display = customtkinter.CTkEntry(folder_selection, state='readonly', width=400)
+        self.folder_path_display.grid(row=0, column=1, padx=10, pady=10, sticky='nsew')
 
         # Create a PanedWindow to hold the Treeview
         paned_window = ttk.Panedwindow(self.root, orient=tk.HORIZONTAL)
         # paned_window.minsize(width=100)
         paned_window.grid(row=1, column=0, columnspan=2, sticky='nsew', padx=10, pady=(5, 25))
 
+        bg_color = root._apply_appearance_mode(customtkinter.ThemeManager.theme["CTkFrame"]["fg_color"])
+        text_color = root._apply_appearance_mode(customtkinter.ThemeManager.theme["CTkLabel"]["text_color"])
+        selected_color = root._apply_appearance_mode(customtkinter.ThemeManager.theme["CTkButton"]["fg_color"])
+
+        style = ttk.Style()
+        style.theme_use('default')
+        style.configure("Treeview", headings=bg_color, background=bg_color, foreground=text_color, fieldbackground=bg_color, borderwidth=0)
+        style.map('Treeview', background=[('selected', bg_color)], foreground=[('selected', selected_color)])
+
         # Create a Treeview widget to display music file information
         self.tree = ttk.Treeview(paned_window, columns=("", "", "", "", "", ""))
-        paned_window.add(self.tree, weight=2)
-
-        # Create a style for the Treeview
-        style = ttk.Style()
-        style.configure("Treeview", padding=(0, 0, 15, 15))
-
-        # Apply the style to the Treeview
-        self.tree.config(style="Treeview")
+        paned_window.add(self.tree, weight=4)
 
         # Add vertical scrollbar
-        tree_y_scrollbar = ttk.Scrollbar(self.tree, orient="vertical", command=self.tree.yview)
+        tree_y_scrollbar = customtkinter.CTkScrollbar(self.tree, orientation="vertical", command=self.tree.yview, fg_color=bg_color, border_spacing=5)
         self.tree.configure(yscrollcommand=tree_y_scrollbar.set)
-        tree_y_scrollbar.pack(side="right", fill="y")
+        tree_y_scrollbar.pack(side="right", fill="y",pady=(0, 0))
 
         # Add horizontal scrollbar
-        tree_x_scrollbar = ttk.Scrollbar(self.tree, orient="horizontal", command=self.tree.xview)
+        tree_x_scrollbar = customtkinter.CTkScrollbar(self.tree, orientation="horizontal", command=self.tree.xview, fg_color=bg_color, border_spacing=5)
         self.tree.configure(xscrollcommand=tree_x_scrollbar.set)
         tree_x_scrollbar.pack(side="bottom", fill="x")
 
-
-        # # Create a horizontal scrollbar for paned_window and link it to the Treeview
-        # tree_scroll_x = ttk.Scrollbar(paned_window, orient=tk.HORIZONTAL, command=self.tree.xview)
-        # tree_scroll_x.grid(row=1, column=0, sticky="ew")
-        # self.tree['xscrollcommand'] = tree_scroll_x.set
-
-        # # Create a vertical scrollbar for paned_window and link it to the Treeview
-        # tree_scroll_y = ttk.Scrollbar(paned_window, orient=tk.VERTICAL, command=self.tree.yview)
-        # tree_scroll_y.grid(row=1, column=1, sticky="ns")
-        # tree_scroll_y.place(relx=1.0, rely=0.0, relheight=0.975, anchor="ne")
-        # self.tree['yscrollcommand'] = tree_scroll_y.set
-
-        # # for later reference for horizontal and vertical scrollbar
-        # tree_scroll_y = ttk.Scrollbar(self.tree, orient=tk.VERTICAL, command=self.tree.yview)
-        # self.tree['yscrollcommand'] = tree_scroll_y.set
-        # tree_scroll_y.pack(fill="y", side="right")
-
-        # tree_scroll_x = ttk.Scrollbar(self.tree, orient=tk.HORIZONTAL, command=self.tree.xview)
-        # self.tree['xscrollcommand'] = tree_scroll_x.set
-        # tree_scroll_x.pack(fill="both", side="bottom")
-        
-
         # Column headings for the Treeview
         headings = ["File Name", "Title", "#", "Artist", "Album", "Album Artist", "Type"]
-        column_widths = [180, 160, 30, 160, 160, 170, 60]
+        column_widths = [180, 160, 30, 160, 160, 170, 70]
         column_anchors = ['w', 'w', 'center', 'w', 'w', 'w', 'center']  # Column anchors for alignment
         # total_width = sum(column_widths)
         for i, heading in enumerate(headings):
             self.tree.heading(f"#{i}", text=heading, command=lambda col=i: self.sort_treeview(col, False))
-            self.tree.column(f"#{i}", width=column_widths[i], anchor=column_anchors[i], stretch=False)
+            # self.tree.column(f"#{i}", width=column_widths[i], anchor=column_anchors[i], stretch=False)
+            if i == len(headings) - 1:
+                self.tree.column(f"#{i}", width=column_widths[i], anchor=column_anchors[i], stretch=True)      
+            else:
+                self.tree.column(f"#{i}", width=column_widths[i], anchor=column_anchors[i], stretch=False)
 
-            # if i == len(headings) - 1:
-            #     self.tree.column(f"#{i}", width=column_widths[i], anchor=column_anchors[i], stretch=True)      
-            # else:
-            #     self.tree.column(f"#{i}", width=column_widths[i], anchor=column_anchors[i], stretch=False)
-            
-
-        # Create a frame for tag editing
-        # tag_frame = ttk.Frame(self.root)
-        # tag_frame.grid(row=1, column=2, sticky='nsew')
 
         # Create a frame for tag editing and add it to the PanedWindow  
-        tag_frame = ttk.Frame(paned_window)
+        tag_frame = customtkinter.CTkFrame(paned_window)
         paned_window.add(tag_frame)
 
         # Create label and entry widgets for editable and non-editable information
@@ -141,10 +120,10 @@ class MusicMetadataEditor:
         self.editable_entries = {}
         row = 0
         for label in editable_labels:
-            label_widget = ttk.Label(tag_frame, text=label)
-            label_widget.grid(row=row, column=0, sticky='w', padx=2, pady=3)
-            entry_widget = ttk.Entry(tag_frame)
-            entry_widget.grid(row=row, column=1, columnspan=3, sticky='we', padx=2, pady=3)
+            label_widget = customtkinter.CTkLabel(tag_frame, text=label)
+            label_widget.grid(row=row, column=0, sticky='w', padx=(17, 0), pady=3)
+            entry_widget = customtkinter.CTkEntry(tag_frame)
+            entry_widget.grid(row=row, column=1, columnspan=3, sticky='we', padx=(5, 17), pady=3)
             self.editable_entries[label] = entry_widget
             row += 1
 
@@ -152,28 +131,28 @@ class MusicMetadataEditor:
             label = left_editable_labels[index]
             inner_label = right_editable_labels[index]
 
-            label_widget = ttk.Label(tag_frame, text=label)
-            label_widget.grid(row=row, column=0, sticky='w', padx=2, pady=3)
-            entry_widget = ttk.Entry(tag_frame)
-            entry_widget.grid(row=row, column=1, sticky='we', padx=2, pady=3)
+            label_widget = customtkinter.CTkLabel(tag_frame, text=label)
+            label_widget.grid(row=row, column=0, sticky='w', padx=(17, 0), pady=3)
+            entry_widget = customtkinter.CTkEntry(tag_frame)
+            entry_widget.grid(row=row, column=1, sticky='we', padx=(5, 5), pady=3)
             self.editable_entries[label] = entry_widget
 
-            inner_label_widget = ttk.Label(tag_frame, text=inner_label)
+            inner_label_widget = customtkinter.CTkLabel(tag_frame, text=inner_label)
             inner_label_widget.grid(row=row, column=2, sticky='w', padx=2, pady=3)
-            inner_entry_widget = ttk.Entry(tag_frame)
-            inner_entry_widget.grid(row=row, column=3, sticky='we', padx=2, pady=3)
+            inner_entry_widget = customtkinter.CTkEntry(tag_frame)
+            inner_entry_widget.grid(row=row, column=3, sticky='we', padx=(5, 17), pady=3)
             self.editable_entries[inner_label] = inner_entry_widget
             row += 1
 
         # Create a section for "Year" and "Duration"
-        year_label = ttk.Label(tag_frame, text="Year")
-        year_label.grid(row=row, column=0, sticky='w', padx=2, pady=3)
-        year_entry = ttk.Entry(tag_frame)
-        year_entry.grid(row=row, column=1, sticky='we', padx=2, pady=3)
-        duration_label = ttk.Label(tag_frame, text="Duration")
+        year_label = customtkinter.CTkLabel(tag_frame, text="Year")
+        year_label.grid(row=row, column=0, sticky='w', padx=(17, 0), pady=3)
+        year_entry = customtkinter.CTkEntry(tag_frame)
+        year_entry.grid(row=row, column=1, sticky='we', padx=(5, 5), pady=3)
+        duration_label = customtkinter.CTkLabel(tag_frame, text="Duration")
         duration_label.grid(row=row, column=2, sticky='w', padx=2, pady=3)
-        duration_entry = ttk.Label(tag_frame, text="")
-        duration_entry.grid(row=row, column=3, sticky='we', padx=2, pady=3)
+        duration_entry = customtkinter.CTkLabel(tag_frame, text="")
+        duration_entry.grid(row=row, column=3, sticky='we', padx=(0, 17), pady=3)
         self.editable_entries["Year"] = year_entry
         self.editable_entries["Duration"] = duration_entry
         row += 1
@@ -182,36 +161,33 @@ class MusicMetadataEditor:
             label = left_non_editable_labels[index]
             inner_label = right_non_editable_labels[index]
 
-            label_widget = ttk.Label(tag_frame, text=label)
-            label_widget.grid(row=row, column=0, sticky='w', padx=2, pady=3)
-            entry_widget = ttk.Label(tag_frame, text="")
-            entry_widget.grid(row=row, column=1, sticky='we', padx=2, pady=3)
+            label_widget = customtkinter.CTkLabel(tag_frame, text=label)
+            label_widget.grid(row=row, column=0, sticky='w', padx=(17, 0), pady=3)
+            entry_widget = customtkinter.CTkLabel(tag_frame, text="")
+            entry_widget.grid(row=row, column=1, sticky='we', padx=(0, 5), pady=3)
             self.editable_entries[label] = entry_widget
 
-            inner_label_widget = ttk.Label(tag_frame, text=inner_label)
+            inner_label_widget = customtkinter.CTkLabel(tag_frame, text=inner_label)
             inner_label_widget.grid(row=row, column=2, sticky='w', padx=2, pady=3)
-            inner_entry_widget = ttk.Label(tag_frame, text="")
-            inner_entry_widget.grid(row=row, column=3, sticky='we', padx=2, pady=3)
+            inner_entry_widget = customtkinter.CTkLabel(tag_frame, text="")
+            inner_entry_widget.grid(row=row, column=3, sticky='we', padx=(0, 17), pady=3)
             self.editable_entries[inner_label] = inner_entry_widget
             row += 1
 
-        # buttons_and_image_frame = ttk.Frame(tag_frame)
-        # buttons_and_image_frame.grid(row=row, column=0, columnspan=4, sticky='nsew')
-        
         # Create the "Album Art" view and button
-        self.album_art_label = ttk.Label(tag_frame)
-        self.album_art_label.grid(row=row, column=1, columnspan=4, rowspan=4, sticky='nsew', pady=(15, 10))
+        self.album_art_label = customtkinter.CTkLabel(tag_frame,  text="")
+        self.album_art_label.grid(row=row, columnspan=4, rowspan=4, sticky='nsew', padx=15, pady=(15, 10))
         row += 4
 
-        album_art_button = ttk.Button(tag_frame, text="Select Album Art", command=self.select_album_art)
-        album_art_button.grid(row=row, column=1, columnspan=2, sticky='nsew', padx=(6, 0), pady=5)
+        album_art_button = customtkinter.CTkButton(tag_frame, text="Select Album Art", command=self.select_album_art)
+        album_art_button.grid(row=row, column=1, columnspan=2, sticky='nsew', padx=15, pady=5)
         row += 1
 
         # Create Edit and Save buttons
-        self.edit_button = ttk.Button(tag_frame, text="Edit Tags", command=self.enable_editing)
-        self.edit_button.grid(row=row, column=0, columnspan=2, sticky='nsew', padx=2, pady=5)
-        save_button = ttk.Button(tag_frame, text="Save", command=self.save_metadata)
-        save_button.grid(row=row, column=2, columnspan=2, sticky='nsew', padx=2, pady=5)
+        self.edit_button = customtkinter.CTkButton(tag_frame, text="Edit Tags", command=self.enable_editing)
+        self.edit_button.grid(row=row, column=0, columnspan=2, sticky='nsew', padx=(17, 7), pady=5)
+        save_button = customtkinter.CTkButton(tag_frame, text="Save", command=self.save_metadata)
+        save_button.grid(row=row, column=2, columnspan=2, sticky='nsew', padx=(7, 17), pady=5)
 
         # Configure grid column and row weights for resizing
         self.root.grid_columnconfigure(0, weight=1)
@@ -223,7 +199,8 @@ class MusicMetadataEditor:
 
         # Add weights to the PanedWindow's components for resizing
         paned_window.grid_rowconfigure(0, weight=1)
-        paned_window.grid_columnconfigure(0, weight=1)
+        paned_window.grid_columnconfigure(1, weight=1)
+        paned_window.grid_columnconfigure(0, weight=8)
 
         self.tree.bind("<<TreeviewSelect>>", self.on_treeview_select)
 
@@ -246,10 +223,10 @@ class MusicMetadataEditor:
     def select_album_art(self):
         album_art_path = filedialog.askopenfilename()
         if album_art_path:
-            self.album_art_path_display.config(state='normal')
+            self.album_art_path_display.configure(state='normal')
             self.album_art_path_display.delete(0, 'end')
             self.album_art_path_display.insert(0, album_art_path)
-            self.album_art_path_display.config(state='readonly')
+            self.album_art_path_display.configure(state='readonly')
 
 
     def on_treeview_select(self, event):
@@ -266,21 +243,21 @@ class MusicMetadataEditor:
                         entry_widget.delete(0, 'end')
                         entry_widget.insert(0, audio[self.metadata_key_mapping[key]][0])
                     elif key == "Duration":
-                        entry_widget.config(text=f"{audio.info.length / 60:.2f} sec")
+                        entry_widget.configure(text=f"{audio.info.length / 60:.2f} sec")
                     elif key == "Bitrate":
-                        entry_widget.config(text=f"{audio.info.bitrate / 1000:.1f} kbps")
+                        entry_widget.configure(text=f"{audio.info.bitrate / 1000:.1f} kbps")
                     elif key == "Bit-Depth":
-                        entry_widget.config(text=audio.info.bits_per_sample)
+                        entry_widget.configure(text=audio.info.bits_per_sample)
                     elif key == "Sample Rate":
-                        entry_widget.config(text=f"{audio.info.sample_rate / 1000:.1f} kHz")
+                        entry_widget.configure(text=f"{audio.info.sample_rate / 1000:.1f} kHz")
                     elif key == "Filesize":
-                        entry_widget.config(text=f"{os.path.getsize(file_path) / (1024 * 1024):.2f} MB")
+                        entry_widget.configure(text=f"{os.path.getsize(file_path) / (1024 * 1024):.2f} MB")
                     elif key in audio:
-                        if isinstance(entry_widget, ttk.Entry):
+                        if isinstance(entry_widget, customtkinter.CTkEntry):
                             entry_widget.delete(0, 'end')
                             entry_widget.insert(0, audio[key][0])
                     else:
-                        if isinstance(entry_widget, ttk.Entry):
+                        if isinstance(entry_widget, customtkinter.CTkEntry):
                             entry_widget.delete(0, 'end')
 
                 # Display the album art image if available
@@ -293,31 +270,31 @@ class MusicMetadataEditor:
                         image = image.resize((width, height), Image.BILINEAR)
                         photo = ImageTk.PhotoImage(image)
                                 # Configure the label with the resized image
-                        self.album_art_label.config(image=photo)
+                        self.album_art_label.configure(image=photo)
                         self.album_art_label.image = photo  # Keep a reference to prevent garbage collection
                     else:
                         # Clear the label if the album art is empty
-                        self.album_art_label.config(image=None)
-                        print("\n\n\n\n\nfirst else")
+                        self.album_art_label.configure(image=None)
+                        print("\n\nfirst else")
                 else:
                     # Clear the label if no album art is found in the ID3 tags
-                    self.album_art_label.config(image=None)
-                    print("\n\n\n\n\n\nsecond first else")
+                    self.album_art_label.configure(image=None)
+                    print("\n\n\nsecond first else")
             else:
                 # Reset metadata editor entries and clear the album art label
                 for entry_widget in self.editable_entries.values():
                     entry_widget.delete(0, 'end')
-                self.album_art_label.config(image=None)
+                self.album_art_label.configure(image=None)
 
 
     def select_folder(self):
         folder_path = filedialog.askdirectory()
         if folder_path:
             self.folder_path = folder_path
-            self.folder_path_display.config(state='normal')
+            self.folder_path_display.configure(state='normal')
             self.folder_path_display.delete(0, 'end')
             self.folder_path_display.insert(0, folder_path)
-            self.folder_path_display.config(state='readonly')
+            self.folder_path_display.configure(state='readonly')
             # Clear the Treeview
             for item in self.tree.get_children():
                 self.tree.delete(item)
@@ -349,13 +326,13 @@ class MusicMetadataEditor:
         self.editable = not self.editable  # Toggle the editable flag and set entry widgets accordingly
         # Enable the editable entry widgets for tag editing
         for entry_widget in self.editable_entries.values():
-            entry_widget.config(state='normal')
+            entry_widget.configure(state='normal')
 
         for inner_entry_widget in self.editable_entries.values():
-            inner_entry_widget.config(state='normal')
+            inner_entry_widget.configure(state='normal')
 
 
-        self.edit_button.config(text="Cancel" if self.editable else "Edit Tags")
+        self.edit_button.configure(text="Cancel" if self.editable else "Edit Tags")
 
     def save_metadata(self):
         if self.editable:
@@ -389,14 +366,14 @@ class MusicMetadataEditor:
                 # Disable the editable entry widgets
                 for entry_widget in self.editable_entries.values():
                     entry_widget.delete(0, 'end')
-                    entry_widget.config(state='readonly')
+                    entry_widget.configure(state='readonly')
                 self.album_art_path_display.delete(0, 'end')
-                self.album_art_path_display.config(state='readonly')
+                self.album_art_path_display.configure(state='readonly')
             except Exception as e:
                 # Handle the exception, e.g., show an error message to the user
                 print(f"An error occurred: {e}")
 
 if __name__ == "__main__":
-    root = tk.Tk()
+    root = customtkinter.CTk()
     app = MusicMetadataEditor(root)
     root.mainloop()
