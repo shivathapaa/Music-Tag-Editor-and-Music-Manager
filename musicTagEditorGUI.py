@@ -56,7 +56,7 @@ class MusicMetadataEditor:
 
         # Create a PanedWindow to hold the Treeview
         paned_window = ttk.Panedwindow(self.root, orient=tk.HORIZONTAL)
-        paned_window.grid(row=1, column=0, columnspan=2, sticky='nsew')
+        paned_window.grid(row=1, column=0, columnspan=2, sticky='nsew', padx=10, pady=(5, 25))
 
         # Create a Treeview widget to display music file information
         self.tree = ttk.Treeview(paned_window, columns=("", "", "", "", "", ""))
@@ -120,7 +120,7 @@ class MusicMetadataEditor:
         # tag_frame = ttk.Frame(self.root)
         # tag_frame.grid(row=1, column=2, sticky='nsew')
 
-        # # # Create a frame for tag editing and add it to the PanedWindow  
+        # Create a frame for tag editing and add it to the PanedWindow  
         tag_frame = ttk.Frame(paned_window)
         paned_window.add(tag_frame)
 
@@ -135,9 +135,9 @@ class MusicMetadataEditor:
         row = 0
         for label in editable_labels:
             label_widget = ttk.Label(tag_frame, text=label)
-            label_widget.grid(row=row, column=0, sticky='w')
+            label_widget.grid(row=row, column=0, sticky='w', padx=2, pady=3)
             entry_widget = ttk.Entry(tag_frame)
-            entry_widget.grid(row=row, column=1, columnspan=3, sticky='we')
+            entry_widget.grid(row=row, column=1, columnspan=3, sticky='we', padx=2, pady=3)
             self.editable_entries[label] = entry_widget
             row += 1
 
@@ -146,27 +146,27 @@ class MusicMetadataEditor:
             inner_label = right_editable_labels[index]
 
             label_widget = ttk.Label(tag_frame, text=label)
-            label_widget.grid(row=row, column=0, sticky='w')
+            label_widget.grid(row=row, column=0, sticky='w', padx=2, pady=3)
             entry_widget = ttk.Entry(tag_frame)
-            entry_widget.grid(row=row, column=1, sticky='we')
+            entry_widget.grid(row=row, column=1, sticky='we', padx=2, pady=3)
             self.editable_entries[label] = entry_widget
 
             inner_label_widget = ttk.Label(tag_frame, text=inner_label)
-            inner_label_widget.grid(row=row, column=2, sticky='w')
+            inner_label_widget.grid(row=row, column=2, sticky='w', padx=2, pady=3)
             inner_entry_widget = ttk.Entry(tag_frame)
-            inner_entry_widget.grid(row=row, column=3, sticky='we')
+            inner_entry_widget.grid(row=row, column=3, sticky='we', padx=2, pady=3)
             self.editable_entries[inner_label] = inner_entry_widget
             row += 1
 
         # Create a section for "Year" and "Duration"
         year_label = ttk.Label(tag_frame, text="Year")
-        year_label.grid(row=row, column=0, sticky='w')
-        year_entry = ttk.Entry(tag_frame, width=10)
-        year_entry.grid(row=row, column=1, sticky='we')
+        year_label.grid(row=row, column=0, sticky='w', padx=2, pady=3)
+        year_entry = ttk.Entry(tag_frame)
+        year_entry.grid(row=row, column=1, sticky='we', padx=2, pady=3)
         duration_label = ttk.Label(tag_frame, text="Duration")
-        duration_label.grid(row=row, column=2, sticky='w')
+        duration_label.grid(row=row, column=2, sticky='w', padx=2, pady=3)
         duration_entry = ttk.Label(tag_frame, text="")
-        duration_entry.grid(row=row, column=3, sticky='we')
+        duration_entry.grid(row=row, column=3, sticky='we', padx=2, pady=3)
         self.editable_entries["Year"] = year_entry
         self.editable_entries["Duration"] = duration_entry
         row += 1
@@ -176,15 +176,15 @@ class MusicMetadataEditor:
             inner_label = right_non_editable_labels[index]
 
             label_widget = ttk.Label(tag_frame, text=label)
-            label_widget.grid(row=row, column=0, sticky='w')
+            label_widget.grid(row=row, column=0, sticky='w', padx=2, pady=3)
             entry_widget = ttk.Label(tag_frame, text="")
-            entry_widget.grid(row=row, column=1, sticky='we')
+            entry_widget.grid(row=row, column=1, sticky='we', padx=2, pady=3)
             self.editable_entries[label] = entry_widget
 
             inner_label_widget = ttk.Label(tag_frame, text=inner_label)
-            inner_label_widget.grid(row=row, column=2, sticky='w')
+            inner_label_widget.grid(row=row, column=2, sticky='w', padx=2, pady=3)
             inner_entry_widget = ttk.Label(tag_frame, text="")
-            inner_entry_widget.grid(row=row, column=3, sticky='we')
+            inner_entry_widget.grid(row=row, column=3, sticky='we', padx=2, pady=3)
             self.editable_entries[inner_label] = inner_entry_widget
             row += 1
 
