@@ -266,7 +266,9 @@ class MusicMetadataEditor:
             self.editable = not self.editable
 
             file_name = self.tree.item(selected_item, 'text')
-            file_path = os.path.join(self.folder_path, file_name)
+            for root, dirs, files in os.walk(self.folder_path):
+                if file_name in files:
+                    file_path = os.path.join(root, file_name)
             audio = mutagen.File(file_path, easy=True)
             if audio is not None:
                 album_art_data = None
