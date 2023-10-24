@@ -18,7 +18,7 @@ class MusicMetadataEditor:
 
         customtkinter.set_appearance_mode("system")
         customtkinter.set_default_color_theme("dark-blue")
-
+        self.album_art_data = None
         self.editable = False  # Add an editable flag
 
         # Define a mapping of metadata keys to format-specific keys
@@ -116,6 +116,9 @@ class MusicMetadataEditor:
         right_editable_labels = ["Total Tracks", "Total Discs"]
         left_non_editable_labels = ["Bitrate", "Sample Rate"]
         right_non_editable_labels = ["Bit-Depth", "Filesize"]
+
+        # List of labels to exclude
+        self.exclude_labels = ["Duration"] + left_non_editable_labels + right_non_editable_labels
 
         self.editable_entries = {}
         row = 0
@@ -223,10 +226,17 @@ class MusicMetadataEditor:
     def select_album_art(self):
         album_art_path = filedialog.askopenfilename()
         if album_art_path:
-            self.album_art_path_display.configure(state='normal')
-            self.album_art_path_display.delete(0, 'end')
-            self.album_art_path_display.insert(0, album_art_path)
-            self.album_art_path_display.configure(state='readonly')
+            with open(album_art_path, 'rb') as album_art_file:
+                self.album_art_data = album_art_file.read()
+                # Display the album art in the album_art_label
+                if self.album_art_data:
+                    image = Image.open(io.BytesIO(self.album_art_data))
+                    photo = customtkinter.CTkImage(light_image=image, dark_image=image, size=(230, 230))
+                    self.album_art_label.configure(image=photo)
+                    self.album_art_label.image = photo  # Keep a reference
+                else:
+                    self.album_art_label.configure(image=None)
+                    self.album_art_label.image = None  # Keep a reference
 
 
     def on_treeview_select(self, event):
@@ -243,9 +253,7 @@ class MusicMetadataEditor:
                     album_art = audio['APIC:'].data
                     if album_art:
                         image = Image.open(io.BytesIO(album_art))
-                        width, height = 200, 200
-                        image = image.resize((width, height), Image.BILINEAR)
-                        photo = ImageTk.PhotoImage(image)
+                        photo = customtkinter.CTkImage(light_image=image, dark_image=image, size=(230, 230))
                         # Configure the label with the resized image
                         self.album_art_label.configure(image=photo)
                         self.album_art_label.image = photo  # Keep a reference to prevent garbage collection
@@ -339,9 +347,6 @@ class MusicMetadataEditor:
         if self.editable:
             self.enable_editing()
 
-        # Get the album art path
-        album_art_path = self.album_art_path_display.get()
-
         # Save the edited metadata
         selected_item = self.tree.selection()
         if selected_item:
@@ -349,27 +354,31 @@ class MusicMetadataEditor:
             print(file_name)
             file_path = os.path.join(self.folder_path, file_name)
             print(file_path)
+
             try:
                 audio = EasyID3(file_path)
-                for key, entry_widget in self.editable_entries.items():
-                    new_value = entry_widget.get()
-                    if new_value:
-                        audio[key] = new_value
-
-                # Handle album art
-                if album_art_path:
-                    # Open the image file and add it to the ID3 tag
-                    with open(album_art_path, 'rb') as album_art_file:
-                        album_art_data = album_art_file.read()
-                        audio.tags.add(APIC(3, 'image/jpeg', 3, 'Front cover', album_art_data))
+                for common_key, format_key in self.metadata_key_mapping.items():
+                    if common_key not in self.exclude_labels:
+                        new_value = self.editable_entries[common_key].get()
+                        if new_value:
+                            audio[format_key] = new_value
 
                 audio.save()
+                # Save the album art if it's available
+                try:
+                    if self.album_art_data:
+                        audio = mutagen.File(file_path, easy=True)
+                        audio.tags.add(mutagen.id3.APIC(3, 'image/jpeg', 3, 'Front cover', self.album_art_data))
+                        audio.save()
+                except:
+                    print("image failed to save")
                 # Disable the editable entry widgets
-                for entry_widget in self.editable_entries.values():
-                    entry_widget.delete(0, 'end')
-                    entry_widget.configure(state='readonly')
-                self.album_art_path_display.delete(0, 'end')
-                self.album_art_path_display.configure(state='readonly')
+                if common_key not in self.exclude_labels:
+                    for entry_widget in self.editable_entries.values():
+                        entry_widget.delete(0, 'end')
+                        entry_widget.configure(state='readonly')
+                self.album_art_label.configure(image=None)
+                self.album_art_data = None
             except Exception as e:
                 # Handle the exception, e.g., show an error message to the user
                 print(f"An error occurred: {e}")
