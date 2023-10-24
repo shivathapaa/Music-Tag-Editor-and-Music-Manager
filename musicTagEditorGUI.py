@@ -5,9 +5,10 @@ from tkinter import ttk
 from tkinter import filedialog
 import mutagen
 import customtkinter
-from mutagen.id3 import APIC
-from mutagen.easyid3 import EasyID3
+from mutagen.mp3 import MP3
+from mutagen.flac import FLAC
 from PIL import Image, ImageTk
+import eyed3  # for MP3 files
 
 
 class MusicMetadataEditor:
@@ -20,6 +21,7 @@ class MusicMetadataEditor:
         customtkinter.set_default_color_theme("dark-blue")
         self.album_art_data = None
         self.editable = False  # Add an editable flag
+        self.supported_formats = ["mp3", "flac", "wav", "aif", "m4a"]
 
         # Define a mapping of metadata keys to format-specific keys
         self.metadata_key_mapping = {
@@ -117,7 +119,8 @@ class MusicMetadataEditor:
         left_non_editable_labels = ["Bitrate", "Sample Rate"]
         right_non_editable_labels = ["Bit-Depth", "Filesize"]
 
-        # List of labels to exclude
+        # List of labels 
+        self.complete_editable_labels = editable_labels + left_editable_labels + right_editable_labels
         self.exclude_labels = ["Duration"] + left_non_editable_labels + right_non_editable_labels
 
         self.editable_entries = {}
@@ -242,25 +245,40 @@ class MusicMetadataEditor:
     def on_treeview_select(self, event):
         # Get the selected item from the Treeview
         selected_item = self.tree.selection()
+
+        for entry_widget in self.editable_entries.values():
+            entry_widget.configure(state='normal')
+
         if selected_item:
+            self.editable = not self.editable
+
             file_name = self.tree.item(selected_item, 'text')
             file_path = os.path.join(self.folder_path, file_name)
             audio = mutagen.File(file_path, easy=True)
             if audio is not None:
-                # Display the album art image if available
-                # Check if album art is available in the ID3 tags
-                if 'APIC:' in audio:
-                    album_art = audio['APIC:'].data
-                    if album_art:
-                        image = Image.open(io.BytesIO(album_art))
-                        photo = customtkinter.CTkImage(light_image=image, dark_image=image, size=(230, 230))
-                        # Configure the label with the resized image
-                        self.album_art_label.configure(image=photo)
-                        self.album_art_label.image = photo  # Keep a reference to prevent garbage collection
-                    else:
-                        # Clear the label if the album art is empty
-                        self.album_art_label.configure(image=None)
-                        self.album_art_label.image = None
+                album_art_data = None
+
+                # Extract album art from MP3 using eyeD3
+                if audio.filename.endswith(".mp3"):
+                    audiofile = eyed3.load(audio.filename)
+                    if audiofile.tag and audiofile.tag.images:
+                        album_art_data = audiofile.tag.images[0].image_data
+                # Extract album art from FLAC using mutagen
+                elif audio.filename.endswith(".flac"):
+                    audiofile = mutagen.flac.FLAC(audio.filename)
+                    if audiofile.pictures:
+                        album_art_data = audiofile.pictures[0].data
+                elif 'APIC:' in audio:
+                    album_art_data = audio['APIC:'].data
+                else:
+                    self.album_art_label.configure(image=None)
+                    self.album_art_label.image = None
+
+                if album_art_data:
+                    image = Image.open(io.BytesIO(album_art_data))
+                    photo = customtkinter.CTkImage(light_image=image, dark_image=image, size=(230, 230))
+                    self.album_art_label.configure(image=photo)
+                    self.album_art_label.image = photo
                 else:
                     # Clear the label if no album art is found in the ID3 tags
                     self.album_art_label.configure(image=None)
@@ -276,7 +294,11 @@ class MusicMetadataEditor:
                     elif key == "Bitrate":
                         entry_widget.configure(text=f"{audio.info.bitrate / 1000:.1f} kbps")
                     elif key == "Bit-Depth":
-                        entry_widget.configure(text=audio.info.bits_per_sample)
+                        try:
+                            entry_widget.configure(text=audio.info.bits_per_sample)
+                        except:
+                            entry_widget.configure(text="")
+                            print("Think: My warning:-> 'MPEGInfo' object has no attribute 'bits_per_sample'")
                     elif key == "Sample Rate":
                         entry_widget.configure(text=f"{audio.info.sample_rate / 1000:.1f} kHz")
                     elif key == "Filesize":
@@ -288,6 +310,13 @@ class MusicMetadataEditor:
                     else:
                         if isinstance(entry_widget, customtkinter.CTkEntry):
                             entry_widget.delete(0, 'end')
+
+                for label, entry_widget in self.editable_entries.items():
+                    if label in self.complete_editable_labels:
+                        entry_widget.configure(state='readonly')
+
+                self.edit_button.configure(text="Edit tags")
+
             else:
                 # Reset metadata editor entries and clear the album art label
                 for entry_widget in self.editable_entries.values():
@@ -304,44 +333,53 @@ class MusicMetadataEditor:
             self.folder_path_display.delete(0, 'end')
             self.folder_path_display.insert(0, folder_path)
             self.folder_path_display.configure(state='readonly')
+
             # Clear the Treeview
             for item in self.tree.get_children():
                 self.tree.delete(item)
+
             # Populate the Treeview with music file information
             for root, dirs, files in os.walk(folder_path):
                 for file in files:
-                    if file.endswith(('.mp3', '.flac', '.wav', '.aif', 'm4a')):  # Adjust for supported file formats
+                    if any(file.endswith("." + format) for format in self.supported_formats):
                         file_path = os.path.join(root, file)
                         file_info = self.get_music_file_info(file_path)
                         self.tree.insert("", "end", text=file_info[0], values=file_info[1:])
 
+
     def get_music_file_info(self, file_path):
+        file_name = os.path.basename(file_path)
+        file_ext = file_name.split(".")[-1].lower()
+
+        if file_ext not in self.supported_formats:
+            return (file_name, "", "", "", "", "", "Unknown")
+        
         audio = mutagen.File(file_path, easy=True)
-        if audio is not None:
-            type_value = audio.mime[0]
-            if "/" in type_value:
-                type_value = type_value.split("/")[-1]  # Extract file extension
-            return (os.path.basename(file_path),
-                    audio.get('title', [""])[0],
-                    audio.get('tracknumber', [""])[0],
-                    audio.get('artist', [""])[0],
-                    audio.get('album', [""])[0],
-                    audio.get('albumartist', [""])[0],
-                    type_value)
-        else:
-            return (os.path.basename(file_path), "", "", "", "", "", "Unknown")
+        
+        title = audio.get("title", [""])[0]
+        track_number = audio.get("tracknumber", [""])[0]
+        artist = audio.get("artist", [""])[0]
+        album = audio.get("album", [""])[0]
+        album_artist = audio.get("albumartist", [""])[0]
+
+        return (file_name, title, track_number, artist, album, album_artist, file_ext)
+
 
     def enable_editing(self):
         self.editable = not self.editable  # Toggle the editable flag and set entry widgets accordingly
-        # Enable the editable entry widgets for tag editing
-        for entry_widget in self.editable_entries.values():
-            entry_widget.configure(state='normal')
+        state_of_entry = self.editable_entries["Title"].cget("state")
 
-        for inner_entry_widget in self.editable_entries.values():
-            inner_entry_widget.configure(state='normal')
+        if state_of_entry == "readonly":
+            self.edit_button.configure(text="Cancel")
+            # Enable the editable entry widgets for tag editing
+            for entry_widget in self.editable_entries.values():
+                entry_widget.configure(state='normal')
+        elif state_of_entry == "normal":
+            self.edit_button.configure(text="Edit tags")
+            for label, entry_widget in self.editable_entries.items():
+                if label in self.complete_editable_labels:
+                    entry_widget.configure(state='readonly')
 
-
-        self.edit_button.configure(text="Cancel" if self.editable else "Edit Tags")
 
     def save_metadata(self):
         if self.editable:
@@ -351,9 +389,7 @@ class MusicMetadataEditor:
         selected_item = self.tree.selection()
         if selected_item:
             file_name = self.tree.item(selected_item, 'text')
-            print(file_name)
             file_path = os.path.join(self.folder_path, file_name)
-            print(file_path)
 
             try:
                 audio = EasyID3(file_path)
@@ -382,6 +418,7 @@ class MusicMetadataEditor:
             except Exception as e:
                 # Handle the exception, e.g., show an error message to the user
                 print(f"An error occurred: {e}")
+
 
 if __name__ == "__main__":
     root = customtkinter.CTk()
