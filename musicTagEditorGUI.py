@@ -43,6 +43,18 @@ class MusicMetadataEditor:
             "Sample Rate": "sample_rate",
             "Filesize": "filesize",
         }
+        self.metadata_key_mapping_wav_aif = {
+            "Title": "TIT2",
+            "Album": "TALB",
+            "Album Artist": "TPE2",
+            "Artist": "TPE1",
+            "Genre": "TCON",
+            "Composer": "TCOM",
+            "Comment": "COMM",
+            "Track": "TRCK",
+            "Disc": "TPOS",
+            "Year": "TDRC"
+        }
 
         self.initialize_ui()
 
@@ -245,6 +257,7 @@ class MusicMetadataEditor:
     def on_treeview_select(self, event):
         # Get the selected item from the Treeview
         selected_item = self.tree.selection()
+        self.add_trk_disc_total = False
 
         for entry_widget in self.editable_entries.values():
             entry_widget.configure(state='normal')
@@ -289,6 +302,32 @@ class MusicMetadataEditor:
                     if key in self.metadata_key_mapping and self.metadata_key_mapping[key] in audio:
                         entry_widget.delete(0, 'end')
                         entry_widget.insert(0, audio[self.metadata_key_mapping[key]][0])
+                    elif key in self.metadata_key_mapping_wav_aif and self.metadata_key_mapping_wav_aif[key] in audio:
+                        if key == "Track" or key == "Disc":  # Check if it's the "Track" metadata
+                            both_trk_disc_value = audio[self.metadata_key_mapping_wav_aif[key]][0]
+                            if '/' in both_trk_disc_value:
+                                self.add_trk_disc_total = True
+                                # separated "track_number" and "total_tracks"
+                                track_disc, total = both_trk_disc_value.split('/')
+
+                                # Display track number and total tracks in your entry widget
+                                entry_widget.delete(0, 'end')
+                                entry_widget.insert(0, track_disc)
+
+                                if key == "Track":
+                                    total_entry_widget = self.editable_entries["Total Tracks"]
+                                else:
+                                    total_entry_widget = self.editable_entries["Total Discs"]
+                                total_entry_widget.delete(0, 'end')
+                                total_entry_widget.insert(0, total)
+                            else:
+                                # Handle cases where the format is not as expected
+                                entry_widget.delete(0, 'end')
+                                entry_widget.insert(0, both_trk_disc_value)
+                        else:
+                            entry_widget.delete(0, 'end')
+                            entry_widget.insert(0, audio[self.metadata_key_mapping_wav_aif[key]][0])
+                            
                     elif key == "Duration":
                         entry_widget.configure(text=f"{audio.info.length / 60:.2f} sec")
                     elif key == "Bitrate":
@@ -308,6 +347,8 @@ class MusicMetadataEditor:
                             entry_widget.delete(0, 'end')
                             entry_widget.insert(0, audio[key][0])
                     else:
+                        if key == "Total Tracks" and self.add_trk_disc_total == True or key == "Total Discs" and self.add_trk_disc_total == True:
+                            continue
                         if isinstance(entry_widget, customtkinter.CTkEntry):
                             entry_widget.delete(0, 'end')
 
@@ -355,12 +396,23 @@ class MusicMetadataEditor:
             return (file_name, "", "", "", "", "", "Unknown")
         
         audio = mutagen.File(file_path, easy=True)
-        
-        title = audio.get("title", [""])[0]
-        track_number = audio.get("tracknumber", [""])[0]
-        artist = audio.get("artist", [""])[0]
-        album = audio.get("album", [""])[0]
-        album_artist = audio.get("albumartist", [""])[0]
+        if audio.filename.endswith(".wav") or audio.filename.endswith(".aif"):
+            # for key in audio.keys():
+            #     print(key)
+            # Access metadata
+            title = audio.get("TIT2", [""])[0]
+            track_number = audio.get("TRCK", [""])[0]
+            if '/' in track_number:
+                track_number, total_tracks = track_number.split('/')
+            artist = audio.get("TPE1", [""])[0]
+            album = audio.get("TALB", [""])[0]
+            album_artist = audio.get("TPE2", [""])[0]
+        else:
+            title = audio.get("title", [""])[0]
+            track_number = audio.get("tracknumber", [""])[0]
+            artist = audio.get("artist", [""])[0]
+            album = audio.get("album", [""])[0]
+            album_artist = audio.get("albumartist", [""])[0]
 
         return (file_name, title, track_number, artist, album, album_artist, file_ext)
 
