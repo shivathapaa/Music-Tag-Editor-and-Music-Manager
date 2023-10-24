@@ -180,7 +180,7 @@ class MusicMetadataEditor:
         row += 4
 
         album_art_button = customtkinter.CTkButton(tag_frame, text="Select Album Art", command=self.select_album_art)
-        album_art_button.grid(row=row, column=1, columnspan=2, sticky='nsew', padx=15, pady=5)
+        album_art_button.grid(row=row, column=1, columnspan=2, sticky='e', pady=(5, 10))
         row += 1
 
         # Create Edit and Save buttons
@@ -237,6 +237,27 @@ class MusicMetadataEditor:
             file_path = os.path.join(self.folder_path, file_name)
             audio = mutagen.File(file_path, easy=True)
             if audio is not None:
+                # Display the album art image if available
+                # Check if album art is available in the ID3 tags
+                if 'APIC:' in audio:
+                    album_art = audio['APIC:'].data
+                    if album_art:
+                        image = Image.open(io.BytesIO(album_art))
+                        width, height = 200, 200
+                        image = image.resize((width, height), Image.BILINEAR)
+                        photo = ImageTk.PhotoImage(image)
+                        # Configure the label with the resized image
+                        self.album_art_label.configure(image=photo)
+                        self.album_art_label.image = photo  # Keep a reference to prevent garbage collection
+                    else:
+                        # Clear the label if the album art is empty
+                        self.album_art_label.configure(image=None)
+                        self.album_art_label.image = None
+                else:
+                    # Clear the label if no album art is found in the ID3 tags
+                    self.album_art_label.configure(image=None)
+                    self.album_art_label.image = None
+
                 # Update metadata editor entries with the selected music file's information
                 for key, entry_widget in self.editable_entries.items():
                     if key in self.metadata_key_mapping and self.metadata_key_mapping[key] in audio:
@@ -259,32 +280,12 @@ class MusicMetadataEditor:
                     else:
                         if isinstance(entry_widget, customtkinter.CTkEntry):
                             entry_widget.delete(0, 'end')
-
-                # Display the album art image if available
-                # Check if album art is available in the ID3 tags
-                if 'APIC:' in audio:
-                    album_art = audio['APIC:'].data
-                    if album_art:
-                        image = Image.open(io.BytesIO(album_art))
-                        width, height = 200, 200
-                        image = image.resize((width, height), Image.BILINEAR)
-                        photo = ImageTk.PhotoImage(image)
-                                # Configure the label with the resized image
-                        self.album_art_label.configure(image=photo)
-                        self.album_art_label.image = photo  # Keep a reference to prevent garbage collection
-                    else:
-                        # Clear the label if the album art is empty
-                        self.album_art_label.configure(image=None)
-                        print("\n\nfirst else")
-                else:
-                    # Clear the label if no album art is found in the ID3 tags
-                    self.album_art_label.configure(image=None)
-                    print("\n\n\nsecond first else")
             else:
                 # Reset metadata editor entries and clear the album art label
                 for entry_widget in self.editable_entries.values():
                     entry_widget.delete(0, 'end')
                 self.album_art_label.configure(image=None)
+                self.album_art_label.image = None
 
 
     def select_folder(self):
