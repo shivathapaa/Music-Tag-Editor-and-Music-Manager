@@ -5,10 +5,20 @@ from tkinter import ttk
 from tkinter import filedialog
 import mutagen
 import customtkinter
-from mutagen.mp3 import MP3
+from mutagen.mp3 import EasyMP3
 from mutagen.flac import FLAC
+from mutagen.wave import WAVE
+from mutagen.aiff import AIFF
 from PIL import Image, ImageTk
 import eyed3  # for MP3 files
+from mutagen.id3 import ID3, APIC, TIT2, TALB, TPE2, TPE1, TCON, TCOM, TRCK, TPOS, TDRC, COMM
+from mutagen.easyid3 import EasyID3
+from mutagen.m4a import M4A
+from mutagen.id3 import Frame
+from mutagen import File
+import mutagen.wave
+import mutagen.aiff
+from mutagen.id3 import ID3, TXXX
 
 
 class MusicMetadataEditor:
@@ -267,6 +277,7 @@ class MusicMetadataEditor:
         # Get the selected item from the Treeview
         selected_item = self.tree.selection()
         self.add_trk_disc_total = False
+        self.add_trk_disc_total_mp3 = False
 
         for entry_widget in self.editable_entries.values():
             entry_widget.configure(state='normal')
@@ -311,8 +322,32 @@ class MusicMetadataEditor:
                 # Update metadata editor entries with the selected music file's information
                 for key, entry_widget in self.editable_entries.items():
                     if key in self.metadata_key_mapping and self.metadata_key_mapping[key] in audio:
-                        entry_widget.delete(0, 'end')
-                        entry_widget.insert(0, audio[self.metadata_key_mapping[key]][0])
+                        if key == "Track" or key == "Disc":  # Check if it's the "Track" metadata
+                            both_trk_disc_value_mp3 = audio[self.metadata_key_mapping[key]][0]
+                            if '/' in both_trk_disc_value_mp3:
+                                self.add_trk_disc_total_mp3 = True
+                                # separated "track_number" and "total_tracks"
+                                track_disc_mp3, total_mp3 = both_trk_disc_value_mp3.split('/')
+
+                                # Display track number and total tracks in your entry widget
+                                entry_widget.delete(0, 'end')
+                                entry_widget.insert(0, track_disc_mp3)
+
+                                if key == "Track":
+                                    total_entry_widget = self.editable_entries["Total Tracks"]
+                                else:
+                                    total_entry_widget = self.editable_entries["Total Discs"]
+
+                                total_entry_widget.delete(0, 'end')
+                                total_entry_widget.insert(0, total_mp3)
+                            else:
+                                # Handle cases where the format is not as expected
+                                entry_widget.delete(0, 'end')
+                                entry_widget.insert(0, both_trk_disc_value_mp3)
+                        else:
+                            entry_widget.delete(0, 'end')
+                            entry_widget.insert(0, audio[self.metadata_key_mapping[key]][0])
+                            
                     elif key in self.metadata_key_mapping_wav_aif and self.metadata_key_mapping_wav_aif[key] in audio:
                         if key == "Track" or key == "Disc":  # Check if it's the "Track" metadata
                             both_trk_disc_value = audio[self.metadata_key_mapping_wav_aif[key]][0]
@@ -329,6 +364,7 @@ class MusicMetadataEditor:
                                     total_entry_widget = self.editable_entries["Total Tracks"]
                                 else:
                                     total_entry_widget = self.editable_entries["Total Discs"]
+
                                 total_entry_widget.delete(0, 'end')
                                 total_entry_widget.insert(0, total)
                             else:
@@ -362,6 +398,8 @@ class MusicMetadataEditor:
                             entry_widget.insert(0, audio[key][0])
                     else:
                         if key == "Total Tracks" and self.add_trk_disc_total == True or key == "Total Discs" and self.add_trk_disc_total == True:
+                            continue
+                        if key == "Total Tracks" and self.add_trk_disc_total_mp3 == True or key == "Total Discs" and self.add_trk_disc_total_mp3 == True:
                             continue
                         if isinstance(entry_widget, customtkinter.CTkEntry):
                             entry_widget.delete(0, 'end')
@@ -424,6 +462,8 @@ class MusicMetadataEditor:
         else:
             title = audio.get("title", [""])[0]
             track_number = audio.get("tracknumber", [""])[0]
+            if '/' in track_number:
+                track_number, total_tracks = track_number.split('/')
             artist = audio.get("artist", [""])[0]
             album = audio.get("album", [""])[0]
             album_artist = audio.get("albumartist", [""])[0]
@@ -448,36 +488,87 @@ class MusicMetadataEditor:
 
 
     def save_metadata(self):
-        if self.editable:
-            self.enable_editing()
+        # if self.editable:
+        #     self.enable_editing()
 
         # Save the edited metadata
         selected_item = self.tree.selection()
         if selected_item:
             file_name = self.tree.item(selected_item, 'text')
-            file_path = os.path.join(self.folder_path, file_name)
+            for root, dirs, files in os.walk(self.folder_path):
+                if file_name in files:
+                    file_path = os.path.join(root, file_name)
+                    print(file_path)
 
             try:
-                audio = EasyID3(file_path)
-                for common_key, format_key in self.metadata_key_mapping.items():
-                    if common_key not in self.exclude_labels:
-                        new_value = self.editable_entries[common_key].get()
-                        if new_value:
-                            audio[format_key] = new_value
+                audio = mutagen.File(file_path, easy=True)
+                # for key in audio.keys(): print(key)
 
+                if audio:
+                    # Handle album art
+                    # if self.album_art_data:
+                    #     if isinstance(audio, M4A):
+                    #         audio['covr'] = [APIC(3, 'image/jpeg', 3, 'Front cover', self.album_art_data)]
+                    #     else:
+                    #         # For FLAC and other formats
+                    #         audio.tags.add(APIC(3, 'image/jpeg', 3, 'Front cover', self.album_art_data))
+                    # for meta_key, format_key in self.metadata_key_mapping.items():
+                    #     if meta_key in self.metadata_key_mapping and self.metadata_key_mapping[key] in audio:
+
+                    #     elif key in self.metadata_key_mapping_wav_aif and self.metadata_key_mapping_wav_aif[key] in audio:
+                        
+                    for meta_key, format_key in self.metadata_key_mapping.items():
+                        # print(meta_key + "   :   " + format_key)
+                        if meta_key not in self.exclude_labels:
+                            new_value = self.editable_entries[meta_key].get()
+                            if new_value:
+                                if isinstance(audio, EasyID3):
+                                    audio[format_key] = new_value
+                                elif isinstance(audio, EasyMP3): # for mp3
+                                    # if meta_key == "Track":
+                                    #     track_total_value = self.editable_entries["Total Tracks"].get()
+                                    #     if track_total_value > 0:
+                                    #         new_value = str(new_value) + '/' + str(track_total_value)
+                                    #     audio[format_key] = new_value
+                                    # elif meta_key == "Disc":
+                                    #     disc_total_value = self.editable_entries["Total Discs"].get()
+                                    #     if disc_total_value > 0:
+                                    #         new_value = str(new_value) + '/' + str(disc_total_value)
+                                    #     audio[format_key] = new_value
+                                    # else:
+                                    #     audio[format_key] = new_value
+                                    audio[format_key] = new_value
+                                elif isinstance(audio, FLAC):
+                                    audio[format_key] = new_value
+                                    print(audio[format_key])
+                                elif isinstance(audio, M4A):
+                                    audio[format_key] = [new_value]
+
+
+            # if file_path.endswith(".wav"):
+            #     audio = mutagen.File(file_path)
+            # else:
+            #     print("Unsupported file format")
+
+                
+            # # Handle AIF/WAV specific keys
+            # if audio:
+            #     for meta_key, format_key in self.metadata_key_mapping_wav_aif.items():
+            #         if meta_key not in self.exclude_labels:
+            #             new_value = "some_value"
+            #             if new_value:
+            #                 audio[format_key] = new_value
+            #                 print(audio[format_key])
+
+
+                # print("----------")
+                # print(audio)
                 audio.save()
-                # Save the album art if it's available
-                try:
-                    if self.album_art_data:
-                        audio = mutagen.File(file_path, easy=True)
-                        audio.tags.add(mutagen.id3.APIC(3, 'image/jpeg', 3, 'Front cover', self.album_art_data))
-                        audio.save()
-                except:
-                    print("image failed to save")
+                # audio[self.metadata_key_mapping_wav_aif[key]]
+
                 # Disable the editable entry widgets
-                if common_key not in self.exclude_labels:
-                    for entry_widget in self.editable_entries.values():
-                        entry_widget.delete(0, 'end')
+                for label, entry_widget in self.editable_entries.items():
+                    if label in self.complete_editable_labels:
                         entry_widget.configure(state='readonly')
                 self.album_art_label.configure(image=None)
                 self.album_art_data = None
