@@ -125,7 +125,7 @@ class MusicMetadataEditor:
         paned_window.add(tag_frame)
 
         # Create label and entry widgets for editable and non-editable information
-        editable_labels = ["Title", "Album", "Album Artist", "Artist", "Genre", "Composer", "Comment"]
+        editable_labels = ["Filename", "Title", "Album", "Album Artist", "Artist", "Genre", "Composer", "Comment"]
         left_editable_labels = ["Track", "Disc"]
         right_editable_labels = ["Total Tracks", "Total Discs"]
         left_non_editable_labels = ["Bitrate", "Sample Rate"]
@@ -332,6 +332,9 @@ class MusicMetadataEditor:
                             
                     elif key == "Duration":
                         entry_widget.configure(text=f"{audio.info.length / 60:.2f} sec")
+                    elif key == "Filename":
+                        entry_widget.delete(0, 'end')
+                        entry_widget.insert(0, os.path.splitext(file_name)[0])
                     elif key == "Bitrate":
                         entry_widget.configure(text=f"{audio.info.bitrate / 1000:.1f} kbps")
                     elif key == "Bit-Depth":
