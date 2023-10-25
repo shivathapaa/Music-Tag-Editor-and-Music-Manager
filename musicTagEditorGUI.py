@@ -136,12 +136,13 @@ class MusicMetadataEditor:
         self.exclude_labels = ["Duration"] + left_non_editable_labels + right_non_editable_labels
 
         self.editable_entries = {}
+        font_for_all = ("Helvetica", 11.5)
         row = 0
         for label in editable_labels:
             label_widget = customtkinter.CTkLabel(tag_frame, text=label)
-            label_widget.grid(row=row, column=0, sticky='w', padx=(17, 0), pady=3)
-            entry_widget = customtkinter.CTkEntry(tag_frame)
-            entry_widget.grid(row=row, column=1, columnspan=3, sticky='we', padx=(5, 17), pady=3)
+            label_widget.grid(row=row, column=0, sticky='w', padx=(17, 0), pady=2)
+            entry_widget = customtkinter.CTkEntry(tag_frame, font = font_for_all)
+            entry_widget.grid(row=row, column=1, columnspan=3, sticky='we', padx=(5, 17), pady=2)
             self.editable_entries[label] = entry_widget
             row += 1
 
@@ -150,27 +151,27 @@ class MusicMetadataEditor:
             inner_label = right_editable_labels[index]
 
             label_widget = customtkinter.CTkLabel(tag_frame, text=label)
-            label_widget.grid(row=row, column=0, sticky='w', padx=(17, 0), pady=3)
-            entry_widget = customtkinter.CTkEntry(tag_frame)
-            entry_widget.grid(row=row, column=1, sticky='we', padx=(5, 5), pady=3)
+            label_widget.grid(row=row, column=0, sticky='w', padx=(17, 0), pady=2)
+            entry_widget = customtkinter.CTkEntry(tag_frame, font = font_for_all)
+            entry_widget.grid(row=row, column=1, sticky='we', padx=(5, 5), pady=2)
             self.editable_entries[label] = entry_widget
 
             inner_label_widget = customtkinter.CTkLabel(tag_frame, text=inner_label)
-            inner_label_widget.grid(row=row, column=2, sticky='w', padx=2, pady=3)
-            inner_entry_widget = customtkinter.CTkEntry(tag_frame)
-            inner_entry_widget.grid(row=row, column=3, sticky='we', padx=(5, 17), pady=3)
+            inner_label_widget.grid(row=row, column=2, sticky='w', padx=2, pady=2)
+            inner_entry_widget = customtkinter.CTkEntry(tag_frame, font = font_for_all)
+            inner_entry_widget.grid(row=row, column=3, sticky='we', padx=(5, 17), pady=2)
             self.editable_entries[inner_label] = inner_entry_widget
             row += 1
 
         # Create a section for "Year" and "Duration"
         year_label = customtkinter.CTkLabel(tag_frame, text="Year")
-        year_label.grid(row=row, column=0, sticky='w', padx=(17, 0), pady=3)
-        year_entry = customtkinter.CTkEntry(tag_frame)
-        year_entry.grid(row=row, column=1, sticky='we', padx=(5, 5), pady=3)
+        year_label.grid(row=row, column=0, sticky='w', padx=(17, 0), pady=2)
+        year_entry = customtkinter.CTkEntry(tag_frame, font = font_for_all)
+        year_entry.grid(row=row, column=1, sticky='we', padx=(5, 5), pady=2)
         duration_label = customtkinter.CTkLabel(tag_frame, text="Duration")
-        duration_label.grid(row=row, column=2, sticky='w', padx=2, pady=3)
-        duration_entry = customtkinter.CTkLabel(tag_frame, text="")
-        duration_entry.grid(row=row, column=3, sticky='we', padx=(0, 17), pady=3)
+        duration_label.grid(row=row, column=2, sticky='w', padx=2, pady=2)
+        duration_entry = customtkinter.CTkLabel(tag_frame, text="", font = font_for_all)
+        duration_entry.grid(row=row, column=3, sticky='we', padx=(0, 17), pady=2)
         self.editable_entries["Year"] = year_entry
         self.editable_entries["Duration"] = duration_entry
         row += 1
@@ -180,32 +181,38 @@ class MusicMetadataEditor:
             inner_label = right_non_editable_labels[index]
 
             label_widget = customtkinter.CTkLabel(tag_frame, text=label)
-            label_widget.grid(row=row, column=0, sticky='w', padx=(17, 0), pady=3)
-            entry_widget = customtkinter.CTkLabel(tag_frame, text="")
-            entry_widget.grid(row=row, column=1, sticky='we', padx=(0, 5), pady=3)
+            label_widget.grid(row=row, column=0, sticky='w', padx=(17, 0), pady=2)
+            entry_widget = customtkinter.CTkLabel(tag_frame, text="", font = font_for_all)
+            entry_widget.grid(row=row, column=1, sticky='we', padx=(0, 5), pady=2)
             self.editable_entries[label] = entry_widget
 
             inner_label_widget = customtkinter.CTkLabel(tag_frame, text=inner_label)
-            inner_label_widget.grid(row=row, column=2, sticky='w', padx=2, pady=3)
-            inner_entry_widget = customtkinter.CTkLabel(tag_frame, text="")
-            inner_entry_widget.grid(row=row, column=3, sticky='we', padx=(0, 17), pady=3)
+            inner_label_widget.grid(row=row, column=2, sticky='w', padx=2, pady=2)
+            inner_entry_widget = customtkinter.CTkLabel(tag_frame, text="", font = font_for_all)
+            inner_entry_widget.grid(row=row, column=3, sticky='we', padx=(0, 17), pady=2)
             self.editable_entries[inner_label] = inner_entry_widget
             row += 1
 
         # Create the "Album Art" view and button
         self.album_art_label = customtkinter.CTkLabel(tag_frame,  text="")
-        self.album_art_label.grid(row=row, columnspan=4, rowspan=4, sticky='nsew', padx=15, pady=(15, 10))
-        row += 4
+        self.album_art_label.grid(row=row, columnspan=4, rowspan=5, sticky='nsew', ipadx=20, ipady=30, pady=(0, 0))
+        row += 5
 
         album_art_button = customtkinter.CTkButton(tag_frame, text="Select Album Art", command=self.select_album_art)
-        album_art_button.grid(row=row, column=1, columnspan=2, sticky='e', pady=(5, 10))
+        album_art_button.grid(row=row, column=1, columnspan=2, sticky='e', pady=(0, 5))
         row += 1
 
         # Create Edit and Save buttons
         self.edit_button = customtkinter.CTkButton(tag_frame, text="Edit Tags", command=self.enable_editing)
-        self.edit_button.grid(row=row, column=0, columnspan=2, sticky='nsew', padx=(17, 7), pady=5)
+        self.edit_button.grid(row=row, column=0, columnspan=2, sticky='nsew', padx=(17, 7), pady=3)
         save_button = customtkinter.CTkButton(tag_frame, text="Save", command=self.save_metadata)
-        save_button.grid(row=row, column=2, columnspan=2, sticky='nsew', padx=(7, 17), pady=5)
+        save_button.grid(row=row, column=2, columnspan=2, sticky='nsew', padx=(7, 17), pady=3)
+
+        # # Create a vertical scrollbar
+        # vertical_scrollbar = customtkinter.CTkScrollbar(self.root, orient="vertical", command=self.tree.yview, fg_color=bg_color, border_spacing=5)
+
+        # self.tree.configure(yscrollcommand=vertical_scrollbar.set)
+        # vertical_scrollbar.grid(row=1, column=2, sticky="ns")
 
         # Configure grid column and row weights for resizing
         self.root.grid_columnconfigure(0, weight=1)
@@ -214,6 +221,8 @@ class MusicMetadataEditor:
         # Configure the grid column and row weights for resizing
         tag_frame.grid_rowconfigure(19, weight=1)  # Make the first row expand vertically
         tag_frame.grid_columnconfigure((1, 3), weight=1)  # Make the second column expand horizontally
+        for row_index in range(20):
+            tag_frame.grid_rowconfigure(row_index, weight=1)
 
         # Add weights to the PanedWindow's components for resizing
         paned_window.grid_rowconfigure(0, weight=1)
@@ -246,7 +255,7 @@ class MusicMetadataEditor:
                 # Display the album art in the album_art_label
                 if self.album_art_data:
                     image = Image.open(io.BytesIO(self.album_art_data))
-                    photo = customtkinter.CTkImage(light_image=image, dark_image=image, size=(230, 230))
+                    photo = customtkinter.CTkImage(light_image=image, dark_image=image, size=(150, 150))
                     self.album_art_label.configure(image=photo)
                     self.album_art_label.image = photo  # Keep a reference
                 else:
@@ -291,7 +300,7 @@ class MusicMetadataEditor:
 
                 if album_art_data:
                     image = Image.open(io.BytesIO(album_art_data))
-                    photo = customtkinter.CTkImage(light_image=image, dark_image=image, size=(230, 230))
+                    photo = customtkinter.CTkImage(light_image=image, dark_image=image, size=(150, 150))
                     self.album_art_label.configure(image=photo)
                     self.album_art_label.image = photo
                 else:
