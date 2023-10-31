@@ -16,9 +16,8 @@ from mutagen.easyid3 import EasyID3
 from mutagen.m4a import M4A
 from mutagen.id3 import Frame
 from mutagen import File
-import mutagen.wave
-import mutagen.aiff
 from mutagen.id3 import ID3, TXXX
+import taglib
 
 
 class MusicMetadataEditor:
@@ -32,6 +31,7 @@ class MusicMetadataEditor:
         self.album_art_data = None
         self.editable = False  # Add an editable flag
         self.supported_formats = ["mp3", "flac", "wav", "aif", "m4a"]
+        self.counter = 0
 
         # Define a mapping of metadata keys to format-specific keys
         self.metadata_key_mapping = {
@@ -240,6 +240,10 @@ class MusicMetadataEditor:
         paned_window.grid_columnconfigure(0, weight=8)
 
         self.tree.bind("<<TreeviewSelect>>", self.on_treeview_select)
+        
+        # Ends the ui part
+
+
 
     def sort_treeview(self, col, reverse):
         # Exclude "Type" column from sorting
@@ -289,7 +293,9 @@ class MusicMetadataEditor:
             for root, dirs, files in os.walk(self.folder_path):
                 if file_name in files:
                     file_path = os.path.join(root, file_name)
+            
             audio = mutagen.File(file_path, easy=True)
+
             if audio is not None:
                 album_art_data = None
 
@@ -349,6 +355,7 @@ class MusicMetadataEditor:
                             entry_widget.insert(0, audio[self.metadata_key_mapping[key]][0])
                             
                     elif key in self.metadata_key_mapping_wav_aif and self.metadata_key_mapping_wav_aif[key] in audio:
+
                         if key == "Track" or key == "Disc":  # Check if it's the "Track" metadata
                             both_trk_disc_value = audio[self.metadata_key_mapping_wav_aif[key]][0]
                             if '/' in both_trk_disc_value:
@@ -419,7 +426,8 @@ class MusicMetadataEditor:
 
 
     def select_folder(self):
-        folder_path = filedialog.askdirectory()
+        folder_path = "G:/musictotest"
+        # folder_path = filedialog.askdirectory()
         if folder_path:
             self.folder_path = folder_path
             self.folder_path_display.configure(state='normal')
@@ -439,6 +447,43 @@ class MusicMetadataEditor:
                         file_info = self.get_music_file_info(file_path)
                         self.tree.insert("", "end", text=file_info[0], values=file_info[1:])
 
+    def get_metadata(self, file_path):
+        try:
+            song = taglib.File(file_path)
+            # Extract track number and total tracks
+            track_number, total_tracks = (song.tags.get("TRACKNUMBER", [""])[0].split('/') if '/' in song.tags.get("TRACKNUMBER", [""])[0] else [song.tags.get("TRACKNUMBER", [""])[0], ""])
+            
+            # Extract disc number and total discs
+            disc_number, total_discs = ((song.tags.get("DISCNUMBER", [""])[0].split('/') if '/' in song.tags.get("DISCNUMBER", [""])[0] else [song.tags.get("DISCNUMBER", [""])[0], ""]) if "DISCNUMBER" in song.tags and '/' in song.tags.get("DISCNUMBER", [""]) else ["", ""])
+
+            file_size = f"{os.path.getsize(file_path) / (1024 * 1024):.2f} MB"
+            duration = f"{song.length / 60:.2f} sec"
+            bitrate = f"{song.bitrate / 1000:.1f} kbps"
+            
+            metadata = {
+                "Title": song.tags.get("TITLE", [""])[0] if "TITLE" in song.tags else "",
+                "Album": song.tags.get("ALBUM", [""])[0] if "ALBUM" in song.tags else "",
+                "Album Artist": song.tags.get("ALBUMARTIST", [""])[0] if "ALBUMARTIST" in song.tags else "",
+                "Artist": song.tags.get("ARTIST", [""])[0] if "ARTIST" in song.tags else "",
+                "Genre": song.tags.get("GENRE", [""])[0] if "GENRE" in song.tags and song.tags.get("GENRE") else "",
+                "Composer": song.tags.get("COMPOSER", [""])[0] if "COMPOSER" in song.tags and song.tags.get("COMPOSER") else "",
+                "Track": track_number,
+                "Total Tracks": total_tracks,
+                "Disc": disc_number,
+                "Total Discs": total_discs,
+                "Year": song.tags.get("DATE", [""])[0] if "DATE" in song.tags else "",
+                "Comment": song.tags.get("COMMENT", [""])[0] if "COMMENT" in song.tags else "",
+                "Bitrate": bitrate,
+                "Bit-Depth": "use Tinytag",
+                "Duration": duration,
+                "Filesize": file_size,
+                "Sample Rate": "use Tinytag",
+            }
+            return metadata
+        except Exception as e:
+            print("!!!!Exception Occured!!!!")
+            print(f"Error: {str(e)}")
+            return ("Unknown", "Unknown", "Unknown", "Unknown", "Unknown", "Unknown", "Unknown", "Unknown", "Unknown", "Unknown", "Unknown", "Unknown", "Unknown", "Unknown", "Unknown", "Unknown")
 
     def get_music_file_info(self, file_path):
         file_name = os.path.basename(file_path)
@@ -447,26 +492,13 @@ class MusicMetadataEditor:
         if file_ext not in self.supported_formats:
             return (file_name, "", "", "", "", "", "Unknown")
         
-        audio = mutagen.File(file_path, easy=True)
-        if audio.filename.endswith(".wav") or audio.filename.endswith(".aif"):
-            # for key in audio.keys():
-            #     print(key)
-            # Access metadata
-            title = audio.get("TIT2", [""])[0]
-            track_number = audio.get("TRCK", [""])[0]
-            if '/' in track_number:
-                track_number, total_tracks = track_number.split('/')
-            artist = audio.get("TPE1", [""])[0]
-            album = audio.get("TALB", [""])[0]
-            album_artist = audio.get("TPE2", [""])[0]
-        else:
-            title = audio.get("title", [""])[0]
-            track_number = audio.get("tracknumber", [""])[0]
-            if '/' in track_number:
-                track_number, total_tracks = track_number.split('/')
-            artist = audio.get("artist", [""])[0]
-            album = audio.get("album", [""])[0]
-            album_artist = audio.get("albumartist", [""])[0]
+        extract_metadata = self.get_metadata(file_path)
+
+        title = extract_metadata.get('Title')
+        track_number = extract_metadata.get('Track')
+        artist = extract_metadata.get('Artist')
+        album = extract_metadata.get('Album')
+        album_artist = extract_metadata.get('Album Artist')
 
         return (file_name, title, track_number, artist, album, album_artist, file_ext)
 
@@ -500,81 +532,88 @@ class MusicMetadataEditor:
                     file_path = os.path.join(root, file_name)
                     print(file_path)
 
-            try:
-                audio = mutagen.File(file_path, easy=True)
-                # for key in audio.keys(): print(key)
+            # try:
+            # audio = mutagen.File(file_path, easy=True)
+            # # for key in audio.keys(): print(key)
 
-                if audio:
-                    # Handle album art
-                    # if self.album_art_data:
-                    #     if isinstance(audio, M4A):
-                    #         audio['covr'] = [APIC(3, 'image/jpeg', 3, 'Front cover', self.album_art_data)]
-                    #     else:
-                    #         # For FLAC and other formats
-                    #         audio.tags.add(APIC(3, 'image/jpeg', 3, 'Front cover', self.album_art_data))
-                    # for meta_key, format_key in self.metadata_key_mapping.items():
-                    #     if meta_key in self.metadata_key_mapping and self.metadata_key_mapping[key] in audio:
-
-                    #     elif key in self.metadata_key_mapping_wav_aif and self.metadata_key_mapping_wav_aif[key] in audio:
-                        
-                    for meta_key, format_key in self.metadata_key_mapping.items():
-                        # print(meta_key + "   :   " + format_key)
-                        if meta_key not in self.exclude_labels:
-                            new_value = self.editable_entries[meta_key].get()
-                            if new_value:
-                                if isinstance(audio, EasyID3):
-                                    audio[format_key] = new_value
-                                elif isinstance(audio, EasyMP3): # for mp3
-                                    # if meta_key == "Track":
-                                    #     track_total_value = self.editable_entries["Total Tracks"].get()
-                                    #     if track_total_value > 0:
-                                    #         new_value = str(new_value) + '/' + str(track_total_value)
-                                    #     audio[format_key] = new_value
-                                    # elif meta_key == "Disc":
-                                    #     disc_total_value = self.editable_entries["Total Discs"].get()
-                                    #     if disc_total_value > 0:
-                                    #         new_value = str(new_value) + '/' + str(disc_total_value)
-                                    #     audio[format_key] = new_value
-                                    # else:
-                                    #     audio[format_key] = new_value
-                                    audio[format_key] = new_value
-                                elif isinstance(audio, FLAC):
-                                    audio[format_key] = new_value
-                                    print(audio[format_key])
-                                elif isinstance(audio, M4A):
-                                    audio[format_key] = [new_value]
-
-
-            # if file_path.endswith(".wav"):
-            #     audio = mutagen.File(file_path)
-            # else:
-            #     print("Unsupported file format")
-
-                
-            # # Handle AIF/WAV specific keys
             # if audio:
-            #     for meta_key, format_key in self.metadata_key_mapping_wav_aif.items():
+            #     # Handle album art
+            #     # if self.album_art_data:
+            #     #     if isinstance(audio, M4A):
+            #     #         audio['covr'] = [APIC(3, 'image/jpeg', 3, 'Front cover', self.album_art_data)]
+            #     #     else:
+            #     #         # For FLAC and other formats
+            #     #         audio.tags.add(APIC(3, 'image/jpeg', 3, 'Front cover', self.album_art_data))
+            #     # for meta_key, format_key in self.metadata_key_mapping.items():
+            #     #     if meta_key in self.metadata_key_mapping and self.metadata_key_mapping[key] in audio:
+
+            #     #     elif key in self.metadata_key_mapping_wav_aif and self.metadata_key_mapping_wav_aif[key] in audio:
+                    
+            #     for meta_key, format_key in self.metadata_key_mapping.items():
+            #         # print(meta_key + "   :   " + format_key)
             #         if meta_key not in self.exclude_labels:
-            #             new_value = "some_value"
+            #             new_value = self.editable_entries[meta_key].get()
             #             if new_value:
-            #                 audio[format_key] = new_value
-            #                 print(audio[format_key])
+            #                 if isinstance(audio, EasyID3):
+            #                     audio[format_key] = new_value
+            #                 elif isinstance(audio, EasyMP3): # for mp3
+            #                     # if meta_key == "Track":
+            #                     #     track_total_value = self.editable_entries["Total Tracks"].get()
+            #                     #     if track_total_value > 0:
+            #                     #         new_value = str(new_value) + '/' + str(track_total_value)
+            #                     #     audio[format_key] = new_value
+            #                     # elif meta_key == "Disc":
+            #                     #     disc_total_value = self.editable_entries["Total Discs"].get()
+            #                     #     if disc_total_value > 0:
+            #                     #         new_value = str(new_value) + '/' + str(disc_total_value)
+            #                     #     audio[format_key] = new_value
+            #                     # else:
+            #                     #     audio[format_key] = new_value
+            #                     audio[format_key] = new_value
+            #                 elif isinstance(audio, FLAC):
+            #                     audio[format_key] = new_value
+            #                     print(audio[format_key])
+            #                 elif isinstance(audio, M4A):
+            #                     audio[format_key] = [new_value]
 
 
-                # print("----------")
-                # print(audio)
-                audio.save()
-                # audio[self.metadata_key_mapping_wav_aif[key]]
+            if file_path.endswith(".wav"):
+                audio = WAVE(file_path)
+            elif file_path.endswith('.aif'):
+                audio = AIFF(file_path)
+            else:
+                print("Unsupported file format")
 
-                # Disable the editable entry widgets
-                for label, entry_widget in self.editable_entries.items():
-                    if label in self.complete_editable_labels:
-                        entry_widget.configure(state='readonly')
-                self.album_art_label.configure(image=None)
-                self.album_art_data = None
+            audio_file = file_path
+                        
+            try:
+                metadata = mutagen.File(audio_file, easy=True)
+                
+                if metadata is not None:
+                    # List the available tags in the file
+                    available_tags = list(metadata.keys())
             except Exception as e:
-                # Handle the exception, e.g., show an error message to the user
-                print(f"An error occurred: {e}")
+                print(f"Error reading metadata tags for {audio_file}: {e}")
+
+            if available_tags:
+                print(f"Available tags in {audio_file}:")
+                for tag in available_tags:
+                    print(tag)
+            else:
+                print(f"No metadata found in {audio_file}")
+
+            print("----------\n\n")
+            # print(audio)
+            # audio.save()
+            # Disable the editable entry widgets
+            # for label, entry_widget in self.editable_entries.items():
+            #     if label in self.complete_editable_labels:
+            #         entry_widget.configure(state='readonly')
+            # self.album_art_label.configure(image=None)
+            # self.album_art_data = None
+            # except Exception as e:
+            #     # Handle the exception, e.g., show an error message to the user
+            #     print(f"An error occurred: {e}")
 
 
 if __name__ == "__main__":
