@@ -463,106 +463,105 @@ class MusicMetadataEditor:
 
 
     def update_metadata(self, file_path, metadata):
-        # try:
-        song = taglib.File(file_path)
+        try:
+            song = taglib.File(file_path)
 
-        if "Title" in metadata:
-            song.tags["TITLE"] = [metadata["Title"]]
-        if "Album" in metadata:
-            song.tags["ALBUM"] = [metadata["Album"]]
-        if "Album Artist" in metadata:
-            song.tags["ALBUMARTIST"] = [metadata["Album Artist"]]
-        if "Artist" in metadata:
-            song.tags["ARTIST"] = [metadata["Artist"]]
-        if "Genre" in metadata:
-            print("Genre added.")
-            song.tags["GENRE"] = [metadata["Genre"]]
-        if "Composer" in metadata:
-            song.tags["COMPOSER"] = [metadata["Composer"]]
-        if "Track" in metadata:
-            track_total_value = self.editable_entries["Total Tracks"].get()
-            track_number = f"{metadata['Track']}"
-            if track_total_value:
-                if track_number:
+            if "Title" in metadata:
+                song.tags["TITLE"] = [metadata["Title"]]
+            if "Album" in metadata:
+                song.tags["ALBUM"] = [metadata["Album"]]
+            if "Album Artist" in metadata:
+                song.tags["ALBUMARTIST"] = [metadata["Album Artist"]]
+            if "Artist" in metadata:
+                song.tags["ARTIST"] = [metadata["Artist"]]
+            if "Genre" in metadata:
+                song.tags["GENRE"] = [metadata["Genre"]]
+            if "Composer" in metadata:
+                song.tags["COMPOSER"] = [metadata["Composer"]]
+            if "Track" in metadata:
+                track_total_value = self.editable_entries["Total Tracks"].get()
+                track_number = f"{metadata['Track']}"
+                if track_total_value:
+                    if track_number:
+                        # Remove all white spaces from the string
+                        track_number = track_number.replace(" ", "")
+                        if track_number.isdigit():
+                            track_number = f"{track_number}"
+                        else:
+                            track_number = ""
+                            print("Disc number not valid or not entered.")
+
                     # Remove all white spaces from the string
-                    track_number = track_number.replace(" ", "")
-                    if track_number.isdigit():
-                        track_number = f"{track_number}"
+                    track_total_value = track_total_value.replace(" ", "")
+                    if track_total_value.isdigit() and int(track_total_value) > 0:
+                        track = f"{track_number}/{track_total_value}"
+                    elif track_number:
+                            # Remove all white spaces from the string
+                            track_number = track_number.replace(" ", "")
+                            if track_number.isdigit():
+                                track = f"{track_number}"
                     else:
-                        track_number = ""
-                        print("Disc number not valid or not entered.")
-
-                # Remove all white spaces from the string
-                track_total_value = track_total_value.replace(" ", "")
-                if track_total_value.isdigit() and int(track_total_value) > 0:
-                    track = f"{track_number}/{track_total_value}"
+                        track = ""
+                        print("Track number not valid or  not entered.")
                 elif track_number:
                         # Remove all white spaces from the string
                         track_number = track_number.replace(" ", "")
                         if track_number.isdigit():
                             track = f"{track_number}"
+                        else:
+                            track = ""
+                            print("Track number not valid or not entered.")
                 else:
                     track = ""
-                    print("Track number not valid or  not entered.")
-            elif track_number:
-                    # Remove all white spaces from the string
-                    track_number = track_number.replace(" ", "")
-                    if track_number.isdigit():
-                        track = f"{track_number}"
-                    else:
-                        track = ""
-                        print("Track number not valid or not entered.")
-            else:
-                track = ""
-                print("Track number not valid or not entered.")
-                
-            song.tags["TRACKNUMBER"] = [track]
-        if "Disc" in metadata:
-            disc_total_value = self.editable_entries["Total Discs"].get()
-            disc_number = f"{metadata['Disc']}"
-            if disc_total_value:
-                if disc_number:
-                    # Remove all white spaces from the string
-                    disc_number = disc_number.replace(" ", "")
-                    if disc_number.isdigit():
-                        disc_number = f"{disc_number}"
-                    else:
-                        disc_number = ""
-                        print("Disc number not valid or not entered.")  
+                    print("Track number not valid or not entered.")
+                    
+                song.tags["TRACKNUMBER"] = [track]
+            if "Disc" in metadata:
+                disc_total_value = self.editable_entries["Total Discs"].get()
+                disc_number = f"{metadata['Disc']}"
+                if disc_total_value:
+                    if disc_number:
+                        # Remove all white spaces from the string
+                        disc_number = disc_number.replace(" ", "")
+                        if disc_number.isdigit():
+                            disc_number = f"{disc_number}"
+                        else:
+                            disc_number = ""
+                            print("Disc number not valid or not entered.")  
 
-                # Remove all white spaces from the string
-                disc_total_value = disc_total_value.replace(" ", "")
-                if disc_total_value.isdigit() and int(disc_total_value) > 0:
-                    disc = f"{disc_number}/{disc_total_value}"
+                    # Remove all white spaces from the string
+                    disc_total_value = disc_total_value.replace(" ", "")
+                    if disc_total_value.isdigit() and int(disc_total_value) > 0:
+                        disc = f"{disc_number}/{disc_total_value}"
+                    elif disc_number:
+                        # Remove all white spaces from the string
+                        disc_number = disc_number.replace(" ", "")
+                        if disc_number.isdigit():
+                            disc = f"{disc_number}"
+                    else:
+                        disc = ""
+                        print("Disc number not valid or not entered.")
                 elif disc_number:
                     # Remove all white spaces from the string
                     disc_number = disc_number.replace(" ", "")
                     if disc_number.isdigit():
                         disc = f"{disc_number}"
+                    else:
+                        disc = ""
+                        print("Disc number not valid or not entered.")
                 else:
                     disc = ""
                     print("Disc number not valid or not entered.")
-            elif disc_number:
-                # Remove all white spaces from the string
-                disc_number = disc_number.replace(" ", "")
-                if disc_number.isdigit():
-                    disc = f"{disc_number}"
-                else:
-                    disc = ""
-                    print("Disc number not valid or not entered.")
-            else:
-                disc = ""
-                print("Disc number not valid or not entered.")
 
-            song.tags["DISCNUMBER"] = [disc]
-        if "Year" in metadata:
-            song.tags["DATE"] = [metadata["Year"]]
-        if "Comment" in metadata:
-            song.tags["COMMENT"] = [metadata["Comment"]]
+                song.tags["DISCNUMBER"] = [disc]
+            if "Year" in metadata:
+                song.tags["DATE"] = [metadata["Year"]]
+            if "Comment" in metadata:
+                song.tags["COMMENT"] = [metadata["Comment"]]
 
-        song.save()
-        # except Exception as e:
-        #     print(f"Error: {str(e)}")
+            song.save()
+        except Exception as e:
+            print(f"Error: {str(e)}")
 
 
     def save_metadata(self):
@@ -579,54 +578,56 @@ class MusicMetadataEditor:
                     # found the file, break out of the loop
                     break
 
-        # try:
-        for meta_key, format_key in self.metadata_key_mapping.items():
-            if meta_key not in self.exclude_labels:
-                new_value = self.editable_entries[meta_key].get()
-                if new_value:
-                    metadata_to_update = {meta_key: new_value}
-                    self.update_metadata(file_path, metadata_to_update)
+        try:
+            for meta_key, format_key in self.metadata_key_mapping.items():
+                if meta_key not in self.exclude_labels:
+                    new_value = self.editable_entries[meta_key].get()
+                    if new_value:
+                        metadata_to_update = {meta_key: new_value}
+                        self.update_metadata(file_path, metadata_to_update)
 
-        # except Exception as e:
-        #     print(f"Error: {str(e)}")
+        except Exception as e:
+            print(f"Error: {str(e)}")
 
         # Disable the editable entry widgets
         for label, entry_widget in self.editable_entries.items():
             if label in self.complete_editable_labels:
                 entry_widget.configure(state='readonly')
         self.album_art_label.configure(image=None)
-        # # self.album_art_data = None
-        # except Exception as e:
-        #     # Handle the exception, e.g., show an error message to the user
-        #     print(f"An error occurred: {e}")
+        # self.album_art_data = None
 
-        # Updating album art
-        audio = mutagen.File(file_path, easy=True)
+        try:
+            # Updating album art
+            audio = mutagen.File(file_path, easy=True)
 
-        # Update album art in MP3 using eyeD3
-        if audio.filename.endswith(".mp3"):
-            audiofile = eyed3.load(audio.filename)
-            audiofile.tag.images[0].image_data = self.album_art_data
-            audiofile.tag.save()
+            if self.album_art_data:
+                # Update album art in MP3 using eyeD3
+                if audio.filename.endswith(".mp3"):
+                    audiofile = eyed3.load(audio.filename)
+                    audiofile.tag.images[0].image_data = self.album_art_data
+                    audiofile.tag.save()
 
-        # Update album art in FLAC using mutagen
-        elif audio.filename.endswith(".flac"):
-            audiofile = mutagen.flac.FLAC(audio.filename)
-            audiofile.pictures[0].data = self.album_art_data
-            audiofile.save()
+                # Update album art in FLAC using mutagen
+                elif audio.filename.endswith(".flac"):
+                    audiofile = mutagen.flac.FLAC(audio.filename)
+                    audiofile.pictures[0].data = self.album_art_data
+                    audiofile.save()
 
-        # Update album art in other formats using mutagen
-        elif 'APIC:' in audio:
-            audiofile = mutagen.File(audio.filename)
-            print(type(self.album_art_data))
-            audiofile['APIC:'].data = self.album_art_data
-            audiofile.save()
+                # Update album art in other formats using mutagen
+                elif 'APIC:' in audio:
+                    audiofile = mutagen.File(audio.filename)
+                    audiofile['APIC:'].data = self.album_art_data
+                    audiofile.save()
 
-        else:
-            print("Message: Could not update the album art.")
+                else:
+                    print("Message: Could not update the album art.")
+                    self.album_art_data = None
+            
             self.album_art_data = None
-        
-        self.album_art_data = None
+
+        except Exception as e:
+            # Handle the exception, e.g., show an error message to the user
+            print(f"An error occurred: {e}")
 
 
 if __name__ == "__main__":
