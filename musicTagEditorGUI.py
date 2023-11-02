@@ -333,12 +333,14 @@ class MusicMetadataEditor:
                         entry_widget.configure(text=extract_metadata[key])
                     elif key == "Bit-Depth":
                         try:
-                            entry_widget.configure(text=extract_metadata[key])
+                            # entry_widget.configure(text=extract_metadata[key])
+                            entry_widget.configure(text=audio.info.bits_per_sample)
                         except:
                             entry_widget.configure(text="")
                             print("My warning:-> Couldn't extract Bit-Depth.")
                     elif key == "Sample Rate":
-                        entry_widget.configure(text=f"{extract_metadata[key]} kHz")
+                        # entry_widget.configure(text=f"{extract_metadata[key]} kHz")
+                        entry_widget.configure(text=f"{audio.info.sample_rate / 1000:.1f} kHz")
                     elif key == "Filesize":
                         entry_widget.configure(text=f"{os.path.getsize(file_path) / (1024 * 1024):.2f} MB")
                     elif key in audio:
