@@ -1,5 +1,6 @@
 import os
 import io
+import re
 import tkinter as tk
 from tkinter import ttk
 from tkinter import filedialog
@@ -29,7 +30,7 @@ class MusicMetadataEditor:
         customtkinter.set_appearance_mode("system")
         customtkinter.set_default_color_theme("dark-blue")
         self.album_art_data = None
-        self.editable = False  # Add an editable flag
+        self.editable_flag = False  # Add an editable flag
         self.supported_formats = ["mp3", "flac", "wav", "aif", "m4a"]
         self.counter = 0
 
@@ -53,20 +54,9 @@ class MusicMetadataEditor:
             "Sample Rate": "sample_rate",
             "Filesize": "filesize",
         }
-        self.metadata_key_mapping_wav_aif = {
-            "Title": "TIT2",
-            "Album": "TALB",
-            "Album Artist": "TPE2",
-            "Artist": "TPE1",
-            "Genre": "TCON",
-            "Composer": "TCOM",
-            "Comment": "COMM",
-            "Track": "TRCK",
-            "Disc": "TPOS",
-            "Year": "TDRC"
-        }
 
         self.initialize_ui()
+
 
     def initialize_ui(self):
         # Set window size to 90% of screen height and width
@@ -142,7 +132,7 @@ class MusicMetadataEditor:
         right_non_editable_labels = ["Bit-Depth", "Filesize"]
 
         # List of labels 
-        self.complete_editable_labels = editable_labels + left_editable_labels + right_editable_labels
+        self.complete_editable_labels = ["Year"] + editable_labels + left_editable_labels + right_editable_labels
         self.exclude_labels = ["Duration"] + left_non_editable_labels + right_non_editable_labels
 
         self.editable_entries = {}
@@ -218,12 +208,6 @@ class MusicMetadataEditor:
         save_button = customtkinter.CTkButton(tag_frame, text="Save", command=self.save_metadata)
         save_button.grid(row=row, column=2, columnspan=2, sticky='nsew', padx=(7, 17), pady=3)
 
-        # # Create a vertical scrollbar
-        # vertical_scrollbar = customtkinter.CTkScrollbar(self.root, orient="vertical", command=self.tree.yview, fg_color=bg_color, border_spacing=5)
-
-        # self.tree.configure(yscrollcommand=vertical_scrollbar.set)
-        # vertical_scrollbar.grid(row=1, column=2, sticky="ns")
-
         # Configure grid column and row weights for resizing
         self.root.grid_columnconfigure(0, weight=1)
         self.root.grid_rowconfigure(1, weight=1)
@@ -242,7 +226,7 @@ class MusicMetadataEditor:
         self.tree.bind("<<TreeviewSelect>>", self.on_treeview_select)
         
         # Ends the ui part
-
+        # ------------------------------------------
 
 
     def sort_treeview(self, col, reverse):
@@ -287,7 +271,7 @@ class MusicMetadataEditor:
             entry_widget.configure(state='normal')
 
         if selected_item:
-            self.editable = not self.editable
+            # self.editable_flag = not self.editable_flag
 
             file_name = self.tree.item(selected_item, 'text')
             for root, dirs, files in os.walk(self.folder_path):
@@ -349,7 +333,7 @@ class MusicMetadataEditor:
                             entry_widget.configure(text=extract_metadata[key])
                         except:
                             entry_widget.configure(text="")
-                            print("Think: My warning:-> 'MPEGInfo' object has no attribute 'bits_per_sample'")
+                            print("My warning:-> Couldn't extract Bit-Depth.")
                     elif key == "Sample Rate":
                         entry_widget.configure(text=f"{extract_metadata[key]} kHz")
                     elif key == "Filesize":
@@ -414,13 +398,7 @@ class MusicMetadataEditor:
 
             file_size = f"{os.path.getsize(file_path) / (1024 * 1024):.2f} MB"
             duration = f"{song.length / 60:.2f} sec"
-            bitrate = f"{song.bitrate} kbps"
-            # print("Track: " + str(song.tags.get("TRACKNUMBER", [''])) + "  and Disc: " + str(song.tags.get("DISCNUMBER", [''])))
-            # print("Track " + str(track_number))
-            # print("Total Tracks: " + str(total_tracks))
-            # print("Disc " + str(disc_number))
-            # print("Total Disc " + str(total_discs))
-            
+            bitrate = f"{song.bitrate} kbps"            
             metadata = {
                 "Title": song.tags.get("TITLE", [""])[0] if "TITLE" in song.tags else "",
                 "Album": song.tags.get("ALBUM", [""])[0] if "ALBUM" in song.tags else "",
@@ -466,7 +444,7 @@ class MusicMetadataEditor:
 
 
     def enable_editing(self):
-        self.editable = not self.editable  # Toggle the editable flag and set entry widgets accordingly
+        self.editable_flag = not self.editable_flag  # Toggle the editable flag and set entry widgets accordingly
         state_of_entry = self.editable_entries["Title"].cget("state")
 
         if state_of_entry == "readonly":
@@ -482,39 +460,110 @@ class MusicMetadataEditor:
 
 
     def update_metadata(self, file_path, metadata):
-        try:
-            song = taglib.File(file_path)
+        # try:
+        song = taglib.File(file_path)
 
-            if "Title" in metadata:
-                song.tags["TITLE"] = [metadata["Title"]]
-            if "Album" in metadata:
-                song.tags["ALBUM"] = [metadata["Album"]]
-            if "Album Artist" in metadata:
-                song.tags["ALBUMARTIST"] = [metadata["Album Artist"]]
-            if "Artist" in metadata:
-                song.tags["ARTIST"] = [metadata["Artist"]]
-            if "Genre" in metadata:
-                song.tags["GENRE"] = [metadata["Genre"]]
-            if "Composer" in metadata:
-                song.tags["COMPOSER"] = [metadata["Composer"]]
-            if "Track" in metadata and "Total Tracks" in metadata:
-                track = f"{metadata['Track']}/{metadata['Total Tracks']}"
-                song.tags["TRACKNUMBER"] = [track]
-            if "Disc" in metadata and "Total Discs" in metadata:
-                disc = f"{metadata['Disc']}/{metadata['Total Discs']}"
-                song.tags["DISCNUMBER"] = [disc]
-            if "Year" in metadata:
-                song.tags["DATE"] = [metadata["Year"]]
-            if "Comment" in metadata:
-                song.tags["COMMENT"] = [metadata["Comment"]]
+        if "Title" in metadata:
+            song.tags["TITLE"] = [metadata["Title"]]
+        if "Album" in metadata:
+            song.tags["ALBUM"] = [metadata["Album"]]
+        if "Album Artist" in metadata:
+            song.tags["ALBUMARTIST"] = [metadata["Album Artist"]]
+        if "Artist" in metadata:
+            song.tags["ARTIST"] = [metadata["Artist"]]
+        if "Genre" in metadata:
+            print("Genre added.")
+            song.tags["GENRE"] = [metadata["Genre"]]
+        if "Composer" in metadata:
+            song.tags["COMPOSER"] = [metadata["Composer"]]
+        if "Track" in metadata:
+            track_total_value = self.editable_entries["Total Tracks"].get()
+            track_number = f"{metadata['Track']}"
+            if track_total_value:
+                if track_number:
+                    # Remove all white spaces from the string
+                    track_number = track_number.replace(" ", "")
+                    if track_number.isdigit():
+                        track_number = f"{track_number}"
+                    else:
+                        track_number = ""
+                        print("Disc number not valid or not entered.")
 
-            song.save()
-        except Exception as e:
-            print(f"Error: {str(e)}")
+                # Remove all white spaces from the string
+                track_total_value = track_total_value.replace(" ", "")
+                if track_total_value.isdigit() and int(track_total_value) > 0:
+                    track = f"{track_number}/{track_total_value}"
+                elif track_number:
+                        # Remove all white spaces from the string
+                        track_number = track_number.replace(" ", "")
+                        if track_number.isdigit():
+                            track = f"{track_number}"
+                else:
+                    track = ""
+                    print("Track number not valid or  not entered.")
+            elif track_number:
+                    # Remove all white spaces from the string
+                    track_number = track_number.replace(" ", "")
+                    if track_number.isdigit():
+                        track = f"{track_number}"
+                    else:
+                        track = ""
+                        print("Track number not valid or not entered.")
+            else:
+                track = ""
+                print("Track number not valid or not entered.")
+                
+            song.tags["TRACKNUMBER"] = [track]
+        if "Disc" in metadata:
+            disc_total_value = self.editable_entries["Total Discs"].get()
+            disc_number = f"{metadata['Disc']}"
+            if disc_total_value:
+                if disc_number:
+                    # Remove all white spaces from the string
+                    disc_number = disc_number.replace(" ", "")
+                    if disc_number.isdigit():
+                        disc_number = f"{disc_number}"
+                    else:
+                        disc_number = ""
+                        print("Disc number not valid or not entered.")  
+
+                # Remove all white spaces from the string
+                disc_total_value = disc_total_value.replace(" ", "")
+                if disc_total_value.isdigit() and int(disc_total_value) > 0:
+                    disc = f"{disc_number}/{disc_total_value}"
+                elif disc_number:
+                    # Remove all white spaces from the string
+                    disc_number = disc_number.replace(" ", "")
+                    if disc_number.isdigit():
+                        disc = f"{disc_number}"
+                else:
+                    disc = ""
+                    print("Disc number not valid or not entered.")
+            elif disc_number:
+                # Remove all white spaces from the string
+                disc_number = disc_number.replace(" ", "")
+                if disc_number.isdigit():
+                    disc = f"{disc_number}"
+                else:
+                    disc = ""
+                    print("Disc number not valid or not entered.")
+            else:
+                disc = ""
+                print("Disc number not valid or not entered.")
+
+            song.tags["DISCNUMBER"] = [disc]
+        if "Year" in metadata:
+            song.tags["DATE"] = [metadata["Year"]]
+        if "Comment" in metadata:
+            song.tags["COMMENT"] = [metadata["Comment"]]
+
+        song.save()
+        # except Exception as e:
+        #     print(f"Error: {str(e)}")
 
 
     def save_metadata(self):
-        if self.editable:
+        if self.editable_flag:
             self.enable_editing()
 
         # Save the edited metadata
@@ -527,16 +576,16 @@ class MusicMetadataEditor:
                     # found the file, break out of the loop
                     break
 
-        try:
-            for meta_key, format_key in self.metadata_key_mapping.items():
-                if meta_key not in self.exclude_labels:
-                    new_value = self.editable_entries[meta_key].get()
-                    if new_value:
-                        metadata_to_update = {meta_key: new_value}
-                        self.update_metadata(file_path, metadata_to_update)
+        # try:
+        for meta_key, format_key in self.metadata_key_mapping.items():
+            if meta_key not in self.exclude_labels:
+                new_value = self.editable_entries[meta_key].get()
+                if new_value:
+                    metadata_to_update = {meta_key: new_value}
+                    self.update_metadata(file_path, metadata_to_update)
 
-        except Exception as e:
-            print(f"Error: {str(e)}")
+        # except Exception as e:
+        #     print(f"Error: {str(e)}")
 
         # Disable the editable entry widgets
         for label, entry_widget in self.editable_entries.items():
