@@ -1,6 +1,7 @@
 import os
 import io
 import re
+from io import BytesIO
 import tkinter as tk
 from tkinter import ttk
 from tkinter import filedialog
@@ -246,19 +247,25 @@ class MusicMetadataEditor:
 
 
     def select_album_art(self):
-        album_art_path = filedialog.askopenfilename()
-        if album_art_path:
-            with open(album_art_path, 'rb') as album_art_file:
-                self.album_art_data = album_art_file.read()
-                # Display the album art in the album_art_label
-                if self.album_art_data:
-                    image = Image.open(io.BytesIO(self.album_art_data))
-                    photo = customtkinter.CTkImage(light_image=image, dark_image=image, size=(150, 150))
-                    self.album_art_label.configure(image=photo)
-                    self.album_art_label.image = photo  # Keep a reference
-                else:
-                    self.album_art_label.configure(image=None)
-                    self.album_art_label.image = None  # Keep a reference
+        file_types = [("Image files", "*.jpg;*.jpeg;*.png")]
+        album_art_path = filedialog.askopenfilename(filetypes=file_types)
+
+        # Ensure the selected file is an image
+        if album_art_path and not album_art_path.lower().endswith((".jpg", ".jpeg", ".png")):
+            print("Please select a valid image file.")
+        else:
+            if album_art_path:
+                with open(album_art_path, 'rb') as album_art_file:
+                    self.album_art_data = album_art_file.read()
+                    # Display the album art in the album_art_label
+                    if self.album_art_data:
+                        cover_art_image = Image.open(io.BytesIO(self.album_art_data))
+                        photo = customtkinter.CTkImage(light_image=cover_art_image, dark_image=cover_art_image, size=(150, 150))
+                        self.album_art_label.configure(image=photo)
+                        self.album_art_label.image = photo  # Keep a reference
+                    else:
+                        self.album_art_label.configure(image=None)
+                        self.album_art_label.image = None  # Remove the reference
 
 
     def on_treeview_select(self, event):
@@ -303,6 +310,7 @@ class MusicMetadataEditor:
                 elif 'APIC:' in audio:
                     album_art_data = audio['APIC:'].data
                 else:
+                    print("Message: Album art not found or cannot be accessed.")
                     self.album_art_label.configure(image=None)
                     self.album_art_label.image = None
 
@@ -592,10 +600,38 @@ class MusicMetadataEditor:
             if label in self.complete_editable_labels:
                 entry_widget.configure(state='readonly')
         self.album_art_label.configure(image=None)
-        self.album_art_data = None
+        # # self.album_art_data = None
         # except Exception as e:
         #     # Handle the exception, e.g., show an error message to the user
         #     print(f"An error occurred: {e}")
+
+        # Updating album art
+        audio = mutagen.File(file_path, easy=True)
+
+        # Update album art in MP3 using eyeD3
+        if audio.filename.endswith(".mp3"):
+            audiofile = eyed3.load(audio.filename)
+            audiofile.tag.images[0].image_data = self.album_art_data
+            audiofile.tag.save()
+
+        # Update album art in FLAC using mutagen
+        elif audio.filename.endswith(".flac"):
+            audiofile = mutagen.flac.FLAC(audio.filename)
+            audiofile.pictures[0].data = self.album_art_data
+            audiofile.save()
+
+        # Update album art in other formats using mutagen
+        elif 'APIC:' in audio:
+            audiofile = mutagen.File(audio.filename)
+            print(type(self.album_art_data))
+            audiofile['APIC:'].data = self.album_art_data
+            audiofile.save()
+
+        else:
+            print("Message: Could not update the album art.")
+            self.album_art_data = None
+        
+        self.album_art_data = None
 
 
 if __name__ == "__main__":
