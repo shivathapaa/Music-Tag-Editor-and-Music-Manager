@@ -1,25 +1,20 @@
 import os
 import io
 import re
-from io import BytesIO
+# tkinter and customtkinter for ui
+import customtkinter
 import tkinter as tk
 from tkinter import ttk
 from tkinter import filedialog
-import mutagen
-import customtkinter
-from mutagen.mp3 import EasyMP3
-from mutagen.flac import FLAC
-from mutagen.wave import WAVE
-from mutagen.aiff import AIFF
+# for image view
 from PIL import Image, ImageTk
-import eyed3  # for MP3 files
-from mutagen.id3 import ID3, APIC, TIT2, TALB, TPE2, TPE1, TCON, TCOM, TRCK, TPOS, TDRC, COMM
-from mutagen.easyid3 import EasyID3
-from mutagen.m4a import M4A
-from mutagen.id3 import Frame
+# library for music
+import taglib # for all tags all types
+import eyed3  # for cover art MP3 files
+import mutagen # for cover art of flac, wav, aif
 from mutagen import File
-from mutagen.id3 import ID3, TXXX
-import taglib
+from mutagen.flac import FLAC
+from mutagen.id3 import APIC
 
 
 class MusicMetadataEditor:
