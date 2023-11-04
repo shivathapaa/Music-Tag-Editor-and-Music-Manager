@@ -1,2 +1,6 @@
-kivy
+customtkinter
+pytaglib
 mutagen
+tinytag
+eyed3
+pillow
