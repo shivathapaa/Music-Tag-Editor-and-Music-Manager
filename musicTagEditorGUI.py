@@ -25,6 +25,10 @@ class MusicMetadataEditor:
     def __init__(self, root):
         self.root = root
         self.root.title("Music Metadata Editor")
+        customtkinter.set_appearance_mode("system")
+        customtkinter.set_default_color_theme("dark-blue")
+
+
         self.folder_path = None  # Store the selected folder path
         # flags for frame visibility toggle
         self.tag_frame_visible = False
@@ -37,8 +41,8 @@ class MusicMetadataEditor:
         self.destination_dup_folder = None
         self.source_dup_folder = None
 
-        customtkinter.set_appearance_mode("system")
-        customtkinter.set_default_color_theme("dark-blue")
+        self.custom_extensions = []
+
         self.album_art_data = None
         self.editable_flag = False  # Add an editable flag
         self.supported_formats = ["mp3", "flac", "wav", "aif", "m4a"]
@@ -89,16 +93,16 @@ class MusicMetadataEditor:
         self.folder_path_display.grid(row=0, column=1, padx=10, pady=10, sticky='nsew')
 
         # Create a button to show/hide tag_frame or Music Manager
-        toggle_button = customtkinter.CTkButton(folder_selection, text="Music Manager", command=self.toggle_tag_frame_and_music_manager)
-        toggle_button.grid(row=0, column=2, padx=10, pady=10, sticky='w')
+        self.toggle_button_mm = customtkinter.CTkButton(folder_selection, text="Music Manager", command=self.toggle_tag_frame_and_music_manager)
+        self.toggle_button_mm.grid(row=0, column=2, padx=10, pady=10, sticky='w')
 
         # Create a button to show/hide tag_frame or Filter Music
-        toggle_button = customtkinter.CTkButton(folder_selection, text="Filter Music", command=self.toggle_tag_frame_and_filter_files)
-        toggle_button.grid(row=0, column=3, padx=10, pady=10, sticky='w')
+        self.toggle_button_ff = customtkinter.CTkButton(folder_selection, text="Filter Music", command=self.toggle_tag_frame_and_filter_files)
+        self.toggle_button_ff.grid(row=0, column=3, padx=10, pady=10, sticky='w')
 
         # Create a button to show/hide tag_frame or Filter Duplicates
-        toggle_button = customtkinter.CTkButton(folder_selection, text="Filter Duplicates", command=self.toggle_tag_frame_and_filter_duplicates)
-        toggle_button.grid(row=0, column=4, padx=10, pady=10, sticky='w')
+        self.toggle_button_fd = customtkinter.CTkButton(folder_selection, text="Filter Duplicates", command=self.toggle_tag_frame_and_filter_duplicates)
+        self.toggle_button_fd.grid(row=0, column=4, padx=10, pady=10, sticky='w')
 
         # Create a PanedWindow to hold the Treeview
         self.paned_window = ttk.Panedwindow(self.root, orient=tk.HORIZONTAL)
@@ -683,15 +687,25 @@ class MusicMetadataEditor:
         if self.tag_frame_visible:
             self.paned_window.remove(self.tag_frame)
             self.tag_frame_visible = False
+            self.toggle_button_mm.configure(text="Tag Editor")
             self.music_manager_window_frame()
             self.update_path_label()
         elif self.flag_music_manager_frame:
             self.paned_window.remove(self.music_manager_frame)
             self.flag_music_manager_frame = False
+            self.toggle_button_mm.configure(text="Music Manager")
             self.metadata_editor_window_frame()
         elif self.flag_filter_duplicates_frame_visible:
             self.paned_window.remove(self.frame_filter_duplicate)
             self.flag_filter_duplicates_frame_visible = False
+            self.toggle_button_fd.configure(text="Filter Duplicates")
+            self.toggle_button_mm.configure(text="Tag Editor")
+            self.music_manager_window_frame()
+        elif self.flag_filter_files_frame_visible:
+            self.paned_window.remove(self.filter_files_frame_ff)
+            self.flag_filter_files_frame_visible = False
+            self.toggle_button_ff.configure(text="Filter Files")
+            self.toggle_button_mm.configure(text="Tag Editor")
             self.music_manager_window_frame()
 
 
@@ -699,31 +713,51 @@ class MusicMetadataEditor:
         if self.tag_frame_visible:
             self.paned_window.remove(self.tag_frame)
             self.tag_frame_visible = False
+            self.toggle_button_fd.configure(text="Tag Editor")
             self.filter_duplicates_window()
         elif self.flag_music_manager_frame:
             self.paned_window.remove(self.music_manager_frame)
             self.flag_music_manager_frame = False
+            self.toggle_button_mm.configure(text="Music Manager")
+            self.toggle_button_fd.configure(text="Tag Editor")
             self.filter_duplicates_window()
         elif self.flag_filter_duplicates_frame_visible:
             self.paned_window.remove(self.frame_filter_duplicate)
             self.flag_filter_duplicates_frame_visible = False
+            self.toggle_button_fd.configure(text="Filter Duplicate")
             self.metadata_editor_window_frame()
-
+        elif self.flag_filter_files_frame_visible:
+            self.paned_window.remove(self.filter_files_frame_ff)
+            self.flag_filter_files_frame_visible = False
+            self.toggle_button_ff.configure(text="Filter Files")
+            self.toggle_button_fd.configure(text="Tag Editor")
+            self.filter_duplicates_window()
 
 
     def toggle_tag_frame_and_filter_files(self):
-        print("Filter files")
-    #     self.filter_files_frame_visible = not self.filter_files_frame_visible
-    #     if self.filter_files_frame_visible:
-    #         self.metadata_editor_window_frame()
-    #         if self.flag_filter_files_frame_visible:
-    #             self.paned_window.remove(self.music_manager_frame)
-    #     else:
-    #         self.paned_window.remove(self.tag_frame)
-    #         self.music_manager_window_frame()
-    #         self.update_path_label()
-
-        
+        if self.tag_frame_visible:
+            self.paned_window.remove(self.tag_frame)
+            self.tag_frame_visible = False
+            self.toggle_button_ff.configure(text="Tag Editor")
+            self.frame_for_file_filter_by_extension()
+        elif self.flag_music_manager_frame:
+            self.paned_window.remove(self.music_manager_frame)
+            self.flag_music_manager_frame = False
+            self.toggle_button_mm.configure(text="Music Manager")
+            self.toggle_button_ff.configure(text="Tag Editor")
+            self.frame_for_file_filter_by_extension()
+        elif self.flag_filter_duplicates_frame_visible:
+            self.paned_window.remove(self.frame_filter_duplicate)
+            self.flag_filter_duplicates_frame_visible = False
+            self.toggle_button_fd.configure(text="Filter Duplicates")
+            self.toggle_button_ff.configure(text="Tag Editor")
+            self.frame_for_file_filter_by_extension()
+        elif self.flag_filter_files_frame_visible:
+            self.paned_window.remove(self.filter_files_frame_ff)
+            self.flag_filter_files_frame_visible = False
+            self.toggle_button_ff.configure(text="Filter Files")
+            self.metadata_editor_window_frame()
+            
 
 
     # ==================================================================================================
@@ -742,97 +776,97 @@ class MusicMetadataEditor:
         self.frame_for_music_manager = customtkinter.CTkFrame(self.music_manager_frame)
         self.frame_for_music_manager.grid(row=row, sticky='we', padx=10, pady=(10, 5))
 
-        customtkinter.CTkLabel(self.frame_for_music_manager, text="Source:        ").grid(row=row, column=0, sticky='nw', padx=10, pady=5)
+        customtkinter.CTkLabel(self.frame_for_music_manager, text="Source:        ").grid(row=row, column=0, sticky='w', padx=(10, 0), pady=5)
 
-        self.music_manager_folder_entry = customtkinter.CTkEntry(self.frame_for_music_manager)
-        self.music_manager_folder_entry.grid(row=row, column=1, sticky='we', columnspan=2, padx=10, pady=5)
+        self.music_manager_folder_entry_mm = customtkinter.CTkEntry(self.frame_for_music_manager)
+        self.music_manager_folder_entry_mm.grid(row=row, column=1, sticky='we', padx=(5, 5), pady=5)
 
-        self.button_for_music_manager = customtkinter.CTkButton(self.frame_for_music_manager, text="Select Folder", command=self.select_music_manager_folder_path).grid(row=row, column=4, padx=(5, 10), pady=5, sticky='w')
+        self.button_for_music_manager_mm = customtkinter.CTkButton(self.frame_for_music_manager, text="Select Folder", command=self.select_music_manager_folder_path).grid(row=row, column=4, padx=(5, 10), pady=5, sticky='w')
         row += 1
 
         self.frame_for_music_manager.grid_rowconfigure(0, weight=1)
-        self.frame_for_music_manager.grid_columnconfigure(1, weight=2)
+        self.frame_for_music_manager.grid_columnconfigure(1, weight=4)
         self.frame_for_music_manager.grid_columnconfigure((0, 2), weight=1)
         
 
-        self.renamed_music_folder_frame = customtkinter.CTkFrame(self.music_manager_frame)
-        self.renamed_music_folder_frame.grid(row=row, sticky='we', pady=(5, 10), padx=10)
+        self.renamed_music_folder_frame_mm = customtkinter.CTkFrame(self.music_manager_frame)
+        self.renamed_music_folder_frame_mm.grid(row=row, sticky='we', pady=(5, 10), padx=10)
 
-        customtkinter.CTkLabel(self.renamed_music_folder_frame, text="Destination:").grid(row=row, column=0, sticky='w', padx=10, pady=5)
+        customtkinter.CTkLabel(self.renamed_music_folder_frame_mm, text="Destination:").grid(row=row, column=0, sticky='w', padx=(10, 0), pady=5)
 
-        self.renamed_music_folder_entry = customtkinter.CTkEntry(self.renamed_music_folder_frame)
-        # self.renamed_music_folder_entry.configure(width=500)
-        self.renamed_music_folder_entry.grid(row=row, column=1, sticky='we', padx=10, pady=5)
+        self.renamed_music_folder_entry_mm = customtkinter.CTkEntry(self.renamed_music_folder_frame_mm)
+        # self.renamed_music_folder_entry_mm.configure(width=500)
+        self.renamed_music_folder_entry_mm.grid(row=row, column=1, sticky='we', padx=(5, 5), pady=5)
 
-        self.renamed_music_folder_button = customtkinter.CTkButton(self.renamed_music_folder_frame, text="Select Folder", command=self.select_renamed_music_folder)
-        self.renamed_music_folder_button.grid(row=row, column=4, padx=(5, 10), pady=5, sticky='w')
+        self.renamed_music_folder_button_mm = customtkinter.CTkButton(self.renamed_music_folder_frame_mm, text="Select Folder", command=self.select_renamed_music_folder)
+        self.renamed_music_folder_button_mm.grid(row=row, column=4, padx=(5, 10), pady=5, sticky='w')
         row += 1
 
-        self.renamed_music_folder_frame.grid_rowconfigure(1, weight=1)
-        self.renamed_music_folder_frame.grid_columnconfigure(1, weight=2)
-        self.renamed_music_folder_frame.grid_columnconfigure((0, 2), weight=1)
+        self.renamed_music_folder_frame_mm.grid_rowconfigure(1, weight=1)
+        self.renamed_music_folder_frame_mm.grid_columnconfigure(1, weight=4)
+        self.renamed_music_folder_frame_mm.grid_columnconfigure((0, 2), weight=1)
 
-        self.path_label = customtkinter.CTkLabel(self.music_manager_frame, text="")
-        self.path_label.grid(row=row, sticky='we', pady=(0, 5))
+        self.path_label_mm = customtkinter.CTkLabel(self.music_manager_frame, text="")
+        self.path_label_mm.grid(row=row, sticky='we', pady=(0, 5))
         row += 1
 
-        multi_frame = customtkinter.CTkFrame(self.music_manager_frame, width=50)
-        multi_frame.grid(row=row, sticky='we', padx=10, pady=(5, 25))
+        multi_frame_mm = customtkinter.CTkFrame(self.music_manager_frame, width=50)
+        multi_frame_mm.grid(row=row, sticky='we', padx=10, pady=(5, 25))
 
         # for labels
-        labels_frame = customtkinter.CTkFrame(multi_frame)
-        labels_frame.grid(row=row, sticky='we', padx=5, pady=5)
+        labels_frame_mm = customtkinter.CTkFrame(multi_frame_mm)
+        labels_frame_mm.grid(row=row, sticky='we', padx=5, pady=5)
         row += 1
 
-        customtkinter.CTkLabel(labels_frame, text="Select File Renaming Format:").grid(row=row, column=0, sticky='we', padx=(10,28), pady=5)
-        customtkinter.CTkLabel(labels_frame, text="Select File Name Separator:").grid(row=row, column=1, sticky='we', padx=(0, 30), pady=5)
-        customtkinter.CTkLabel(labels_frame, text="Select Folder Naming Format:").grid(row=row, column=2, sticky='we', padx=(0, 20), pady=5)
-        customtkinter.CTkLabel(labels_frame, text="Add Track Number:").grid(row=row, column=3,columnspan = 2, sticky='nswe', padx=(0, 10), pady=5)
+        customtkinter.CTkLabel(labels_frame_mm, text="Select File Renaming Format:").grid(row=row, column=0, sticky='we', padx=(10,28), pady=5)
+        customtkinter.CTkLabel(labels_frame_mm, text="Select File Name Separator:").grid(row=row, column=1, sticky='we', padx=(0, 30), pady=5)
+        customtkinter.CTkLabel(labels_frame_mm, text="Select Folder Naming Format:").grid(row=row, column=2, sticky='we', padx=(0, 20), pady=5)
+        customtkinter.CTkLabel(labels_frame_mm, text="Add Track Number:").grid(row=row, column=3,columnspan = 2, sticky='nswe', padx=(0, 10), pady=5)
         row += 1
 
         # for dropdown button and track number
-        combobox_frame = customtkinter.CTkFrame(multi_frame)
-        combobox_frame.grid(row=row, sticky='we', padx=5, pady=5)
-        combobox_frame.grid_columnconfigure((1, 2, 3, 4), weight=1)
+        combobox_frame_mm = customtkinter.CTkFrame(multi_frame_mm)
+        combobox_frame_mm.grid(row=row, sticky='we', padx=5, pady=5)
+        combobox_frame_mm.grid_columnconfigure((1, 2, 3, 4), weight=1)
 
-        self.rename_format_combobox = customtkinter.CTkComboBox(combobox_frame, values=["Title", "Title - Artist", "Artist - Title", "Title - Album", "Title - Album Artist"], width=165, state="readonly")
-        self.rename_format_combobox.grid(row=row, column=0, sticky='we', padx=(10,15), pady=5)
-        self.rename_format_combobox.set("Title - Artist")
+        self.rename_format_combobox_mm = customtkinter.CTkComboBox(combobox_frame_mm, values=["Title", "Title - Artist", "Artist - Title", "Title - Album", "Title - Album Artist"], width=165, state="readonly")
+        self.rename_format_combobox_mm.grid(row=row, column=0, sticky='we', padx=(10,15), pady=5)
+        self.rename_format_combobox_mm.set("Title - Artist")
 
-        self.separator_combobox = customtkinter.CTkComboBox(combobox_frame, values=["Hyphen: Name - Name", "Bracket: Name (Name)"], width=190, state="readonly")
-        self.separator_combobox.grid(row=row, column=1, sticky='we', padx=(0, 20), pady=5)
-        self.separator_combobox.set("Hyphen: Name - Name")
+        self.separator_combobox_mm = customtkinter.CTkComboBox(combobox_frame_mm, values=["Hyphen: Name - Name", "Bracket: Name (Name)"], width=190, state="readonly")
+        self.separator_combobox_mm.grid(row=row, column=1, sticky='we', padx=(0, 20), pady=5)
+        self.separator_combobox_mm.set("Hyphen: Name - Name")
 
-        self.folder_naming_combobox = customtkinter.CTkComboBox(combobox_frame, values=["Album", "Album Artist", "Artist"], state="readonly", width=145) 
-        self.folder_naming_combobox.grid(row=row, column=2, sticky='we', padx=(0, 20), pady=5)
-        self.folder_naming_combobox.set("Artist")
+        self.folder_naming_combobox_mm = customtkinter.CTkComboBox(combobox_frame_mm, values=["Album", "Album Artist", "Artist"], state="readonly", width=145) 
+        self.folder_naming_combobox_mm.grid(row=row, column=2, sticky='we', padx=(0, 20), pady=5)
+        self.folder_naming_combobox_mm.set("Artist")
 
-        self.track_number_option = customtkinter.StringVar()
-        yes_radio = customtkinter.CTkRadioButton(combobox_frame, text="Yes", variable=self.track_number_option, value="Yes", radiobutton_width=17, radiobutton_height=17)
+        self.track_number_option_mm = customtkinter.StringVar()
+        yes_radio = customtkinter.CTkRadioButton(combobox_frame_mm, text="Yes", variable=self.track_number_option_mm, value="Yes", radiobutton_width=17, radiobutton_height=17)
         yes_radio.grid(row=row, column=3, sticky='we', padx=(0, 0), pady=5)
-        no_radio = customtkinter.CTkRadioButton(combobox_frame, text="No", variable=self.track_number_option, value="No", radiobutton_width=17, radiobutton_height=17)
+        no_radio = customtkinter.CTkRadioButton(combobox_frame_mm, text="No", variable=self.track_number_option_mm, value="No", radiobutton_width=17, radiobutton_height=17)
         no_radio.grid(row=row, column=4, sticky='we', padx=(0, 0), pady=5)
-        self.track_number_option.set("No")
+        self.track_number_option_mm.set("No")
         row += 1
 
-        self.process_button = customtkinter.CTkButton(self.music_manager_frame, text="Click to rename and manage!", command=self.process_music_collection)
-        self.process_button.grid(row=row, sticky='ns', padx=10, pady=(10, 15))
+        self.process_button_mm = customtkinter.CTkButton(self.music_manager_frame, text="Click to rename and manage!", command=self.process_music_collection)
+        self.process_button_mm.grid(row=row, sticky='ns', padx=10, pady=(10, 15))
         row += 1
 
-        self.message_text = customtkinter.CTkTextbox(self.music_manager_frame, wrap="word", corner_radius=7)
-        self.message_text.grid(row=row, padx=10, sticky='we', pady=2)
-        self.message_text.configure(height=210, scrollbar_button_color="grey")
+        self.message_text_mm = customtkinter.CTkTextbox(self.music_manager_frame, wrap="word", corner_radius=7)
+        self.message_text_mm.grid(row=row, padx=10, sticky='we', pady=2)
+        self.message_text_mm.configure(height=210, scrollbar_button_color="grey")
         row += 1
 
-        self.clear_messages_button = customtkinter.CTkButton(self.music_manager_frame, text="Clear Messages", command=self.clear_messages)
-        self.clear_messages_button.grid(row=row, sticky='e', padx=10, pady=5, column=0)
+        self.clear_messages_button_mm = customtkinter.CTkButton(self.music_manager_frame, text="Clear Messages", command=self.clear_messages)
+        self.clear_messages_button_mm.grid(row=row, sticky='e', padx=10, pady=5, column=0)
         row += 1
 
         customtkinter.CTkLabel(self.music_manager_frame, wraplength=500, justify="center", text="For more info visit:\nhttps://github.com/shivathapaa/GUI-for-Music-Manager\n", font=("Arial", 11)).grid(row=row, sticky='we', pady=2)
         row += 1
 
-        first_message = "This 'Music Manager' program manages the music file in the format you select. If the required information (metadata) is missing, it makes no changes.\nFor checking duplicates it uses the filename (renamed and named) which is generated using file metadata. For checking duplicates you can also use 'Filter Duplicates' app to separate duplicates.\n\nThis program: \n   - Organizes your music files by renaming them based on their tags.\n   - Handles various music file formats, including MP3, FLAC, WAV, and many more.\n   - Offers quite a variety of file name formats to choose from:\n           - Title\n           - Title - Artist (e.g. Blinding Lights  - The Weeknd)\n           - Title - Album (e.g. Blinding Lights  - After Hours)\n           - Artist - Title\n           - Title - Album Artist\n   - Has options to choose a file name separator for separating tags:\n           - Hyphen  --  'Name - Name' (e.g. Blinding Lights  - The Weeknd)\n           - Small brackets  --  'Name (Name)' (e.g. Blinding Lights (The Weeknd))\n   - Lets you to choose the destination folder names in different formats:\n           - Artist (e.g. The Weeknd)\n           - Album (e.g. After Hours)\n           - Album Artist\n   - You can choose to keep the Track Number when renaming the file."
-        self.message_text.insert("end", first_message)
+        first_message_mm = "This 'Music Manager' program manages the music file in the format you select. If the required information (metadata) is missing, it makes no changes.\nFor checking duplicates it uses the filename (renamed and named) which is generated using file metadata. For checking duplicates you can also use 'Filter Duplicates' app to separate duplicates.\n\nThis program: \n   - Organizes your music files by renaming them based on their tags.\n   - Handles various music file formats, including MP3, FLAC, WAV, and many more.\n   - Offers quite a variety of file name formats to choose from:\n           - Title\n           - Title - Artist (e.g. Blinding Lights  - The Weeknd)\n           - Title - Album (e.g. Blinding Lights  - After Hours)\n           - Artist - Title\n           - Title - Album Artist\n   - Has options to choose a file name separator for separating tags:\n           - Hyphen  --  'Name - Name' (e.g. Blinding Lights  - The Weeknd)\n           - Small brackets  --  'Name (Name)' (e.g. Blinding Lights (The Weeknd))\n   - Lets you to choose the destination folder names in different formats:\n           - Artist (e.g. The Weeknd)\n           - Album (e.g. After Hours)\n           - Album Artist\n   - You can choose to keep the Track Number when renaming the file."
+        self.message_text_mm.insert("end", first_message_mm)
         self.music_manager_frame.update()
 
         # Configure the grid column and row weights for resizing
@@ -845,23 +879,23 @@ class MusicMetadataEditor:
     def folder_path_pass(self, folder_path):
         self.path_of_music_manager = folder_path
         if self.flag_music_manager_frame:
-            self.music_manager_folder_entry.delete(0, "end")
-            self.renamed_music_folder_entry.delete(0, "end")
-            self.music_manager_folder_entry.insert(0, self.path_of_music_manager)
+            self.music_manager_folder_entry_mm.delete(0, "end")
+            self.renamed_music_folder_entry_mm.delete(0, "end")
+            self.music_manager_folder_entry_mm.insert(0, self.path_of_music_manager)
             self.update_path_label()
 
 
     def select_music_manager_folder_path(self):
         self.path_of_music_manager = filedialog.askdirectory()
-        self.music_manager_folder_entry.delete(0, "end")
-        self.music_manager_folder_entry.insert(0, self.path_of_music_manager)
+        self.music_manager_folder_entry_mm.delete(0, "end")
+        self.music_manager_folder_entry_mm.insert(0, self.path_of_music_manager)
         self.update_path_label()
 
 
     def select_renamed_music_folder(self):
         self.renamed_music_folder = filedialog.askdirectory()
-        self.renamed_music_folder_entry.delete(0, "end")
-        self.renamed_music_folder_entry.insert(0, self.renamed_music_folder)
+        self.renamed_music_folder_entry_mm.delete(0, "end")
+        self.renamed_music_folder_entry_mm.insert(0, self.renamed_music_folder)
         self.update_path_label()
 
 
@@ -869,21 +903,21 @@ class MusicMetadataEditor:
         if self.path_of_music_manager and self.renamed_music_folder:
             source_text = f"Source: {self.path_of_music_manager}"
             destination_text = f"Destination: {self.renamed_music_folder}"
-            self.music_manager_folder_entry.delete(0, "end")
-            self.music_manager_folder_entry.insert(0, self.path_of_music_manager)
-            self.renamed_music_folder_entry.delete(0, "end")
-            self.renamed_music_folder_entry.insert(0, self.renamed_music_folder)
-            self.path_label.configure(text=source_text + "\n" + destination_text)
+            self.music_manager_folder_entry_mm.delete(0, "end")
+            self.music_manager_folder_entry_mm.insert(0, self.path_of_music_manager)
+            self.renamed_music_folder_entry_mm.delete(0, "end")
+            self.renamed_music_folder_entry_mm.insert(0, self.renamed_music_folder)
+            self.path_label_mm.configure(text=source_text + "\n" + destination_text)
         elif self.path_of_music_manager:
             source_text = f"Source: {self.path_of_music_manager}"
-            self.music_manager_folder_entry.delete(0, "end")
-            self.music_manager_folder_entry.insert(0, self.path_of_music_manager)
-            self.path_label.configure(text=source_text)
+            self.music_manager_folder_entry_mm.delete(0, "end")
+            self.music_manager_folder_entry_mm.insert(0, self.path_of_music_manager)
+            self.path_label_mm.configure(text=source_text)
         elif self.renamed_music_folder:
             destination_text = f"Destination: {self.renamed_music_folder}"
-            self.renamed_music_folder_entry.delete(0, "end")
-            self.renamed_music_folder_entry.insert(0, self.renamed_music_folder)
-            self.path_label.configure(text=destination_text)
+            self.renamed_music_folder_entry_mm.delete(0, "end")
+            self.renamed_music_folder_entry_mm.insert(0, self.renamed_music_folder)
+            self.path_label_mm.configure(text=destination_text)
 
 
     def process_music_collection(self):
@@ -923,13 +957,13 @@ class MusicMetadataEditor:
         feedback_inserted = False
         feedback_message_start = f"\n\n----------------------------------------------------NEW START----------------------------------------------------\n\n"
         if not feedback_inserted:
-            self.message_text.insert("end", feedback_message_start)
+            self.message_text_mm.insert("end", feedback_message_start)
             feedback_inserted = True
 
-        selected_format = self.rename_format_combobox.get()
-        selected_folder_naming = self.folder_naming_combobox.get()
-        selected_separator = self.separator_combobox.get()
-        track_number_selection = self.track_number_option.get()
+        selected_format = self.rename_format_combobox_mm.get()
+        selected_folder_naming = self.folder_naming_combobox_mm.get()
+        selected_separator = self.separator_combobox_mm.get()
+        track_number_selection = self.track_number_option_mm.get()
 
         for file_path in music_files:
             file = os.path.basename(file_path)
@@ -1025,8 +1059,8 @@ class MusicMetadataEditor:
                 alert_already_exist += 1
                 # print(f"\nAlert: File '{new_file_name}' already exists in '{dest_folder}' and won't be moved.")
                 message = f"Alert: File '{new_file_name}' already exists in '{dest_folder}' and won't be moved.\n"
-                self.message_text.insert("end", message)
-                self.message_text.see("end")
+                self.message_text_mm.insert("end", message)
+                self.message_text_mm.see("end")
                 message = ""
 
             else:
@@ -1040,8 +1074,8 @@ class MusicMetadataEditor:
                 
                 message += f"Moved '{file}' to '{dest_folder}'.\n" if tag.title else f"Moved '{file}' to '{dest_folder}'. (Title is unavailable)\n"
 
-                self.message_text.insert("end", message)
-                self.message_text.see("end")
+                self.message_text_mm.insert("end", message)
+                self.message_text_mm.see("end")
                 self.music_manager_frame.update()
                 message = ""
 
@@ -1065,9 +1099,9 @@ class MusicMetadataEditor:
         
         message += "\n\nIf source folder is not empty, please check the 'Type' of the file!\nThis program supports '.flac', '.wav', '.mp3', '.WAV', '.Flac', '.MP3', '.FLAC', '.aif', and '.m4a' file types."
 
-        # self.message_text.delete(1.0, "end")
-        self.message_text.insert("end", message)
-        self.message_text.see("end")
+        # self.message_text_mm.delete(1.0, "end")
+        self.message_text_mm.insert("end", message)
+        self.message_text_mm.see("end")
 
     def open_info_message(self, title, message):
         CustomMessageBox(title, message, "info")
@@ -1083,20 +1117,20 @@ class MusicMetadataEditor:
 
     def show_separate_music_dialog(self):
         separate_dialog = FilterMusic()
-        self.message_text.insert("end", "\n\nFilter Files window opened!\n")
-        self.message_text.see("end")
+        self.message_text_mm.insert("end", "\n\nFilter Files window opened!\n")
+        self.message_text_mm.see("end")
         self.music_manager_frame.update()    
         separate_dialog.run()
 
     def run_filter_duplicates(self):
         another_dialog = DuplicateMusicFilter()
-        self.message_text.insert("end", "\n\nFilter Duplicates window opened!\n")
-        self.message_text.see("end")
+        self.message_text_mm.insert("end", "\n\nFilter Duplicates window opened!\n")
+        self.message_text_mm.see("end")
         self.music_manager_frame.update()    
         another_dialog.run()
         
     def clear_messages(self):
-        self.message_text.delete(1.0, "end")
+        self.message_text_mm.delete(1.0, "end")
 
     # End of Music Manager
     # ===========================================================================================================
@@ -1116,17 +1150,17 @@ class MusicMetadataEditor:
         self.frame_for_filter_folder_selection.grid(row=row, sticky='we', padx=10, pady=(10, 5))
 
         customtkinter.CTkLabel(self.frame_for_filter_folder_selection, text="Source       :").grid(row=row, sticky='w', column=0, padx=(10,0), pady=(10, 5))
-        self.source_folder_entry = customtkinter.CTkEntry(self.frame_for_filter_folder_selection)
-        self.source_folder_entry.configure(width=250)
-        self.source_folder_entry.grid(row=row, sticky='we', column=1, padx=(5,5), pady=(10, 5))
+        self.source_folder_entry_fd = customtkinter.CTkEntry(self.frame_for_filter_folder_selection)
+        self.source_folder_entry_fd.configure(width=250)
+        self.source_folder_entry_fd.grid(row=row, sticky='we', column=1, padx=(5,5), pady=(10, 5))
 
         customtkinter.CTkButton(self.frame_for_filter_folder_selection, text="Select Folder", command=self.select_source_folder).grid(row=row, sticky='e', column=2, padx=(5,10), pady=(10, 5))
         row += 1
 
         customtkinter.CTkLabel(self.frame_for_filter_folder_selection, text="Destination:").grid(row=row, sticky='w', column=0, padx=(10,0), pady=(10, 10))
-        self.destination_folder_entry = customtkinter.CTkEntry(self.frame_for_filter_folder_selection)
-        self.destination_folder_entry.configure(width=250)
-        self.destination_folder_entry.grid(row=row, sticky='we', column=1, padx=(5, 5), pady=(10, 10))
+        self.destination_folder_entry_fd = customtkinter.CTkEntry(self.frame_for_filter_folder_selection)
+        self.destination_folder_entry_fd.configure(width=250)
+        self.destination_folder_entry_fd.grid(row=row, sticky='we', column=1, padx=(5, 5), pady=(10, 10))
 
         customtkinter.CTkButton(self.frame_for_filter_folder_selection, text="Select Folder", command=self.select_destination_folder).grid(row=row, column=2, sticky='e', padx=(5,10), pady=(10, 10))
         row += 1
@@ -1138,20 +1172,20 @@ class MusicMetadataEditor:
         customtkinter.CTkLabel(self.frame_filter_duplicate, text="Filter Duplicates By:").grid(row=row, sticky='we', pady=(10, 0))
         row += 1
 
-        duplicate_options = ["Title", "Album Name", "Artist", "Album Artist", "Title and Album", "Title and Artist", "Title and Album Artist"]
-        self.duplicate_option = customtkinter.CTkComboBox(self.frame_filter_duplicate, values=duplicate_options, state="readonly", width=176)
-        self.duplicate_option.grid(row=row, sticky='ns', pady=(0, 5))
-        self.duplicate_option.set("Title and Album")
+        duplicate_options_fd = ["Title", "Album Name", "Artist", "Album Artist", "Title and Album", "Title and Artist", "Title and Album Artist"]
+        self.duplicate_option_fd = customtkinter.CTkComboBox(self.frame_filter_duplicate, values=duplicate_options_fd, state="readonly", width=176)
+        self.duplicate_option_fd.grid(row=row, sticky='ns', pady=(0, 5))
+        self.duplicate_option_fd.set("Title and Album")
         row += 1
 
-        self.duplicate_option.configure(command=self.alert_message_option)
+        self.duplicate_option_fd.configure(command=self.alert_message_option)
 
         customtkinter.CTkButton(self.frame_filter_duplicate, text="Filter Duplicates", command=self.filter_duplicates).grid(row=row, sticky='ns', pady=(25, 15))
         row += 1
 
-        self.feedback_text = customtkinter.CTkTextbox(self.frame_filter_duplicate, wrap="word", corner_radius=7)
-        self.feedback_text.grid(row=row, sticky='we', padx=(10,10), pady=(10, 5))
-        self.feedback_text.configure(height=240, scrollbar_button_color="grey")
+        self.feedback_text_fd = customtkinter.CTkTextbox(self.frame_filter_duplicate, wrap="word", corner_radius=7)
+        self.feedback_text_fd.grid(row=row, sticky='we', padx=(10,10), pady=(10, 5))
+        self.feedback_text_fd.configure(height=240, scrollbar_button_color="grey")
         row += 1
 
         customtkinter.CTkButton(self.frame_filter_duplicate, text="Clear Message", command=self.clear_feedback).grid(row=row, sticky='e', padx=(10,10), pady=(0, 15))
@@ -1160,11 +1194,10 @@ class MusicMetadataEditor:
         customtkinter.CTkLabel(self.frame_filter_duplicate, wraplength=500, justify="center", text="For more info visit:\nhttps://github.com/shivathapaa/GUI-for-Music-Manager\n", font=("Arial", 11)).grid(row=row, sticky='we', padx=(10,10), pady=(20, 5))
         row += 1
 
-        first_feedback_message = ""
-        first_feedback_message += f"Finding duplicates by comparing metadata takes numerious steps depending on the total number of files used at once. So, you can use small batch at once for very fast performance or use giant batch for moderately fast performance.\n\nFilter Duplicates (this program):\n   - Filters music files by selecting different comparison options. It mainly uses the metadata of the file rather than the filename. You get to choose from the following options:\n          - Title\n          - Artist\n          - Album\n          - Album Artist\n          - Title and Artist\n          - Title and Album\n          - Title and Album Artist\n   - This script can handle a wide range of music file types, ensuring compatibility with popular music formats like .mp3, .flac, .wav, .aif, .m4a, and many more.\n\n\nFor more info visit:\nhttps://github.com/shivathapaa/GUI-for-Music-Manager\n\n"
-        self.feedback_text.insert("end", first_feedback_message)
+        first_feedback_message_fd = ""
+        first_feedback_message_fd += f"Finding duplicates by comparing metadata takes numerious steps depending on the total number of files used at once. So, you can use small batch at once for very fast performance or use giant batch for moderately fast performance.\n\nFilter Duplicates (this program):\n   - Filters music files by selecting different comparison options. It mainly uses the metadata of the file rather than the filename. You get to choose from the following options:\n          - Title\n          - Artist\n          - Album\n          - Album Artist\n          - Title and Artist\n          - Title and Album\n          - Title and Album Artist\n   - This script can handle a wide range of music file types, ensuring compatibility with popular music formats like .mp3, .flac, .wav, .aif, .m4a, and many more.\n\n\nFor more info visit:\nhttps://github.com/shivathapaa/GUI-for-Music-Manager\n\n"
+        self.feedback_text_fd.insert("end", first_feedback_message_fd)
         self.frame_filter_duplicate.update_idletasks() 
-        print(row)
 
         for row_index in range(9):
             self.frame_filter_duplicate.grid_rowconfigure(row_index, weight=1)
@@ -1172,7 +1205,7 @@ class MusicMetadataEditor:
         
 
     def alert_message_option(self, event):
-        single_duplicate_option = self.duplicate_option.get()
+        single_duplicate_option = self.duplicate_option_fd.get()
         alert_options = ["Title", "Album Name", "Artist", "Album Artist"]
         alert_feedback_message = ""
         if single_duplicate_option in alert_options:
@@ -1185,16 +1218,16 @@ class MusicMetadataEditor:
 
 
     def select_source_folder(self):
-        self.source_dup_folder = self.get_directory_dialog()
-        # self.source_folder.set(self.source_dup_folder)
-        self.source_folder_entry.delete(0, "end")
-        self.source_folder_entry.insert(0, self.source_dup_folder)
+        self.source_dup_folder_fd = self.get_directory_dialog()
+        # self.source_folder.set(self.source_dup_folder_fd)
+        self.source_folder_entry_fd.delete(0, "end")
+        self.source_folder_entry_fd.insert(0, self.source_dup_folder_fd)
 
     def select_destination_folder(self):
-        self.destination_dup_folder = self.get_directory_dialog()
-        # self.destination_folder.set(self.destination_dup_folder)
-        self.destination_folder_entry.delete(0, "end")
-        self.destination_folder_entry.insert(0, self.destination_dup_folder)
+        self.destination_dup_folder_fd = self.get_directory_dialog()
+        # self.destination_folder.set(self.destination_dup_folder_fd)
+        self.destination_folder_entry_fd.delete(0, "end")
+        self.destination_folder_entry_fd.insert(0, self.destination_dup_folder_fd)
 
     def get_directory_dialog(self):
         top = customtkinter.CTkToplevel(self.frame_filter_duplicate)
@@ -1204,12 +1237,12 @@ class MusicMetadataEditor:
         return folder
 
     def clear_feedback(self):
-        self.feedback_text.delete(1.0, "end")
+        self.feedback_text_fd.delete(1.0, "end")
 
     def filter_duplicates(self):
-        source_folder = self.source_dup_folder
-        destination_folder = self.destination_dup_folder
-        duplicate_option = self.duplicate_option.get()
+        source_folder = self.source_dup_folder_fd
+        destination_folder = self.destination_dup_folder_fd
+        duplicate_option = self.duplicate_option_fd.get()
 
         if not source_folder or not destination_folder:
             self.open_error_message("Error! Path not selected!!", "Please select both source and destination folders.")
@@ -1275,7 +1308,7 @@ class MusicMetadataEditor:
                     if key in duplicate_files:
                         duplicates_found = True
                         if not feedback_inserted:
-                            self.feedback_text.insert("end", feedback_message_start)
+                            self.feedback_text_fd.insert("end", feedback_message_start)
                             feedback_inserted = True
 
                         duplicate_subfolder = os.path.join(destination_folder, "Duplicates", f"A-01 Duplicates by {duplicate_option}")
@@ -1324,7 +1357,7 @@ class MusicMetadataEditor:
                                                                 
                         shutil.move(file_path, destination_path)
                         feedback_message = f"Moved duplicate file: {file}\n"
-                        self.feedback_text.see("end")
+                        self.feedback_text_fd.see("end")
                         self.update_feedback(feedback_message)
                         feedback_message = ""
                     else:
@@ -1367,9 +1400,9 @@ class MusicMetadataEditor:
             else:
                 self.open_success_message("Success! Process Completed!!", last_success_message)
         
-        # self.feedback_text.delete(1.0, "end")
-        self.feedback_text.insert("end", feedback_message)
-        self.feedback_text.see("end")
+        # self.feedback_text_fd.delete(1.0, "end")
+        self.feedback_text_fd.insert("end", feedback_message)
+        self.feedback_text_fd.see("end")
 
     def get_tag(self, file_path):
         try:
@@ -1380,10 +1413,256 @@ class MusicMetadataEditor:
             return None
 
     def update_feedback(self, message):
-        # self.feedback_text.delete(1.0, "end")
-        self.feedback_text.insert("end", message)
-        self.feedback_text.see("end")
+        # self.feedback_text_fd.delete(1.0, "end")
+        self.feedback_text_fd.insert("end", message)
+        self.feedback_text_fd.see("end")
         self.frame_filter_duplicate.update_idletasks()  # update GUI immediately
+
+    # End of filter duplicates
+    # ==========================================================================================================
+
+    # Start of Filter files / music
+
+    def frame_for_file_filter_by_extension(self):
+        self.flag_filter_files_frame_visible = True
+
+        self.filter_files_frame_ff = customtkinter.CTkFrame(self.paned_window)
+        self.paned_window.add(self.filter_files_frame_ff)
+
+        row = 0
+
+        self.folder_selection_frame_ff = customtkinter.CTkFrame(self.filter_files_frame_ff)
+        self.folder_selection_frame_ff.grid(row=row, sticky='we', padx=10, pady=(10, 5))
+
+        customtkinter.CTkLabel(self.folder_selection_frame_ff, text="Source         :").grid(row=row, column=0, sticky='w', padx=(10, 5), pady=(10, 5))
+        # self.source_folder_frame = customtkinter.CTkFrame(self.folder_selection_frame_ff)
+        # self.source_folder_frame.grid(row=row, column=1, sticky='we', padx=(5, 5), pady=(10, 5))
+        self.source_folder_entry_ff = customtkinter.CTkEntry(self.folder_selection_frame_ff)
+        self.source_folder_entry_ff.grid(row=row, column=1, sticky='we', padx=(0, 5), pady=(10, 5))
+        customtkinter.CTkButton(self.folder_selection_frame_ff, text="Select Folder", command=self.select_filter_files_source_folder).grid(row=row, column=2, sticky='e', padx=(5, 10), pady=(10, 5))
+        row += 1
+
+        customtkinter.CTkLabel(self.folder_selection_frame_ff, text="Destination:").grid(row=row, column=0, sticky='w', padx=(10, 5), pady=(10, 10))
+        # self.destination_folder_frame = customtkinter.CTkFrame(self.folder_selection_frame_ff)
+        # self.destination_folder_frame.grid(row=row, sticky='we', padx=(5, 5), pady=(10, 10))
+        self.destination_folder_entry_ff = customtkinter.CTkEntry(self.folder_selection_frame_ff)
+        self.destination_folder_entry_ff.grid(row=row, column=1, sticky='we', padx=(0, 5), pady=(10, 10))
+        customtkinter.CTkButton(self.folder_selection_frame_ff, text="Select Folder", command=self.select_filter_files_dest_folder).grid(row=row, column=2, sticky='e', padx=(5, 10), pady=(10, 10))
+        row += 1
+
+        self.folder_selection_frame_ff.grid_rowconfigure((0, 1), weight=1)
+        self.folder_selection_frame_ff.grid_columnconfigure(1, weight=100)
+        self.folder_selection_frame_ff.grid_columnconfigure((0, 2), weight=1)
+
+        custom_extensions_frame_ff = customtkinter.CTkFrame(self.filter_files_frame_ff)
+        custom_extensions_frame_ff.grid(row=row, sticky='we', padx=10, pady=(10, 5))
+
+        customtkinter.CTkLabel(custom_extensions_frame_ff, text="Add extensions to filter:").grid(row=row, column=0, sticky='we', padx=(5, 5), pady=(10, 10))
+        self.custom_extensions_entry_ff = customtkinter.CTkEntry(custom_extensions_frame_ff, width=25, placeholder_text="Add here (e.g., mp3, txt)")
+        self.custom_extensions_entry_ff.grid(row=row, column=1, sticky='we', padx=(0, 5), pady=(10, 10))
+        self.custom_extensions_entry_ff.configure(width=145)
+        customtkinter.CTkButton(custom_extensions_frame_ff, text="Add", command=self.add_custom_extension).grid(row=row, column=2, sticky='we', padx=(0, 5), pady=(10, 10))
+        customtkinter.CTkButton(custom_extensions_frame_ff, text="Delete", command=self.delete_custom_extensions).grid(row=row, column=3, sticky='we', padx=(0, 10), pady=(10, 10))
+        row += 1
+
+        custom_extensions_frame_ff.grid_rowconfigure(2, weight=1)
+        custom_extensions_frame_ff.grid_columnconfigure(1, weight=3)
+        custom_extensions_frame_ff.grid_columnconfigure((0, 2, 3), weight=1)
+
+        self.selected_extensions_label_ff = customtkinter.CTkLabel(self.filter_files_frame_ff, text="", wraplength=420, font=("Arial", 9))
+        self.selected_extensions_label_ff.grid(row=row, sticky='ns', padx=10, pady=(10, 5))
+        row += 1
+
+
+        customtkinter.CTkButton(self.filter_files_frame_ff, text="Filter Files", command=self.filter_files_by_extenstion).grid(row=row, sticky='ns', padx=10, pady=(10, 5))
+        row += 1
+
+        self.feedback_text_ff = customtkinter.CTkTextbox(self.filter_files_frame_ff, wrap="word", corner_radius=7)
+        self.feedback_text_ff.grid(row=row, sticky='we', padx=10, pady=(10, 2))
+        self.feedback_text_ff.configure(height=200, scrollbar_button_color="grey")
+        row += 1
+ 
+        self.clear_feedback_button_ff = customtkinter.CTkButton(self.filter_files_frame_ff, text="Clear Message", command=self.clear_feedback)
+        self.clear_feedback_button_ff.grid(row=row, sticky='e', padx=10, pady=(0, 5))
+        row += 1
+        
+
+        self.description_label_ff = customtkinter.CTkLabel(self.filter_files_frame_ff, wraplength=480, justify="center", text="By default, there is no extension selected.\nAdd single extension at a time, like, flac or png or mp4 etc. Extensions are case sensitive.", font=("Arial", 12))
+        self.description_label_ff.grid(row=row, sticky='we', padx=10, pady=(10, 5))
+        row += 1
+        self.description_label_ff = customtkinter.CTkLabel(self.filter_files_frame_ff, wraplength=550, justify="center", text="For more info visit:\nhttps://github.com/shivathapaa/GUI-for-Music-Manager\n", font=("Arial", 11))
+        self.description_label_ff.grid(row=row, sticky='we', padx=10, pady=(10, 5))
+        row += 1
+
+        first_feedback_message_ff = "This program filter the files of your selected file type (extension).\n\nFile filtering (this program):\n   - Quickly filters and separates specific file types (e.g., MP3, M4A, flac, aif, txt, bmp, docs, mp4, etc.) from your collection.\n   - Choose your own file type to filter. You can add custom file types (extensions) to the filter.\n   - Helps you keep your collection organized by separating different music file types.\n\n'Filter Files' button filters the selected extension files from other files present in source folder.\n\nFor more info visit:\nhttps://github.com/shivathapaa/GUI-for-Music-Manager\n"
+
+        self.feedback_text_ff.insert("end", first_feedback_message_ff)
+        self.filter_files_frame_ff.update()
+        
+        # Configure the grid column and row weights for resizing
+        self.filter_files_frame_ff.grid_columnconfigure(0, weight=1)  # Make the column 1 expand ,3 horizontally
+        for row_index in range(10):
+            self.filter_files_frame_ff.grid_rowconfigure(row_index, weight=1) # Make the rows expand vertically
+
+
+    def select_filter_files_source_folder(self):
+        folder = self.ask_directory_path_dialog()
+        self.source_folder_ff.set(folder)
+        self.source_folder_entry_ff.delete(0, "end")
+        self.source_folder_entry_ff.insert(0, folder)
+        # self.filter_files_frame_ff.focus_force()
+
+
+    def select_filter_files_dest_folder(self):
+        folder = self.ask_directory_path_dialog()
+        self.destination_folder_ff.set(folder)
+        self.destination_folder_entry_ff.delete(0, "end")
+        self.destination_folder_entry_ff.insert(0, folder)
+        # self.filter_files_frame_ff.focus_force()
+
+
+    def ask_directory_path_dialog(self):
+        top = customtkinter.CTkToplevel(self.filter_files_frame_ff)
+        top.withdraw()
+        folder = filedialog.askdirectory(parent=top)
+        top.destroy()
+        return folder
+    
+    def add_custom_extension(self):
+        extension = self.custom_extensions_entry_ff.get().strip()
+        if extension and extension not in self.custom_extensions:
+            extension = "." + extension if not extension.startswith(".") else extension
+            self.custom_extensions.append(extension)
+            self.custom_extensions_entry_ff.delete(0, "end")
+            self.feedback_text_ff.insert("end", "\nAdded extension: \"" + extension + "\"\n") 
+            self.feedback_text_ff.see("end")
+
+            self.update_selected_extensions_label()
+
+    def update_selected_extensions_label(self):
+        selected_extensions = ", ".join(self.custom_extensions)
+        self.selected_extensions_label_ff.configure(text=f"Selected Extensions: {selected_extensions}", font=("Arial", 12))
+
+    def delete_custom_extensions(self):
+        self.custom_extensions = []  
+        self.update_selected_extensions_label() 
+        self.feedback_text_ff.delete(1.0, "end")
+        self.feedback_text_ff.insert("end", "All extensions have been deleted.\n")
+
+
+    def filter_files_by_extenstion(self):
+        source_folder = self.source_folder_ff.get()
+        destination_folder = self.destination_folder_ff.get()
+
+        counter = 0
+        file_already_exist = 0
+
+        if not source_folder or not destination_folder:
+            self.show_error_message("Error! Folders not selected!!", "Please select both source and destination folders.")
+            return
+
+        file_extensions = tuple(self.custom_extensions)
+
+        if not os.path.exists(destination_folder):
+            os.makedirs(destination_folder)
+
+        feedback_message = ""
+        found_music = False
+        moved_file_one = False
+        file_exists_counter = False
+        singleFile = True
+
+        feedback_inserted = False
+        feedback_message_start = f"\n\n----------------------------------------------------NEW START----------------------------------------------------\n\n"
+
+        for root, dirs, files in os.walk(source_folder):
+            for file in files:
+                if file.endswith(file_extensions):
+                    singleFile = False
+                    found_music = True
+                    moved_file_one = True
+                    source_path = os.path.join(root, file)
+                    destination_path = os.path.join(destination_folder, file)
+
+                    if not feedback_inserted:
+                        self.feedback_text_ff.insert("end", feedback_message_start)
+                        feedback_inserted = True
+
+                    if os.path.exists(destination_path):
+                        file_already_exist += 1
+                        feedback_message = f"Skipped file (already exists): {file}\n"
+                    else:
+                        shutil.move(source_path, destination_path)
+                        feedback_message = f"Moved file: {file}\n"
+                        counter += 1
+
+                    self.feedback_text_ff.insert("end", feedback_message)
+                    self.feedback_text_ff.see("end")
+                    # self.filter_files_frame_ff.update()
+                    feedback_message = ""
+
+                elif file:
+                    found_music = True
+                    if moved_file_one:
+                        file_exists_counter = True
+                    elif not moved_file_one:
+                        file_exists_counter = False
+
+
+        if not self.custom_extensions:
+            self.show_error_message("Error! File extenstion not added!", "You haven't added the file extension.\n\nYou can add any file type extension to filter like, mp3, flac, m4a, mp4, doc, txt, bmp, png, jpg, and may more.")
+            return
+
+        if not found_music and file_extensions:
+            self.show_info_message("Info! Folder empty!!", "Source folder is empty.\n\nThere is no files in source folder.")
+            return
+        elif not file_exists_counter:
+            if singleFile:
+                self.show_alert_message("Alert! Selected .ext file not found!!", "There is no files with the selected extenstion.\n\nYou can try different file extension.")
+                return
+
+        feedback_message += "\nSelected files separated successfully.\n"
+        feedback_message += f"Total files moved: '{counter}'.\n"
+        feedback_message += f"No. of Skipped file (already exists): '{file_already_exist}'.\n"
+        if file_already_exist > 0:
+            feedback_message += f"\nIt filters file by the file name. So, if file already exists then I recommend to verify file metadata before deleting it."
+        
+        already_exist_message = "All files already exist in destination.\n\nNo. of Skipped file (already exists): " + str(file_already_exist)
+        if file_already_exist > 0 and counter == 0:
+            self.show_alert_message("Alert! All File exists!!", already_exist_message)
+        
+        if file_already_exist == 0 and counter > 0:
+            onlysuccessmessage = "Selected files separated successfully.\n\nTotal files moved: " + str(counter) + "\nNo duplicates found."
+            self.show_success_message("Success! Process Completed!!", onlysuccessmessage)
+
+        if file_already_exist > 0 and counter > 0:
+            successmessage = "Selected files separated successfully.\n\nTotal files moved: " + str(counter) + "\nNo. of Skipped file (already exists): " + str(file_already_exist)
+            self.show_success_message("Success! Process completed!!", successmessage)
+
+        # self.feedback_text_ff.delete(1.0, "end")
+        self.feedback_text_ff.insert("end", feedback_message)  # Display message
+        self.feedback_text_ff.see("end")
+
+    def show_info_message(self, title, message):
+        CustomMessageBox(title, message, "info")
+
+    def show_error_message(self, title, message):
+        CustomMessageBox(title, message, "error")
+
+    def show_alert_message(self, title, message):
+        CustomMessageBox(title, message, "alert")
+
+    def show_success_message(self, title, message):
+        CustomMessageBox(title, message, "success")
+
+    def clear_feedback(self):
+        self.feedback_text_ff.delete(1.0, "end")
+
+
+    # End of filter files/music
+    # ====================================================================
+
+
 
 
 
