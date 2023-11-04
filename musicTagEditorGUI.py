@@ -6,7 +6,6 @@ import shutil
 import customtkinter
 import tkinter as tk
 from tkinter import ttk
-from tkinter import filedialog
 from customtkinter import filedialog
 from customMessageBox import CustomMessageBox
 # for image view
@@ -28,18 +27,21 @@ class MusicMetadataEditor:
         customtkinter.set_appearance_mode("system")
         customtkinter.set_default_color_theme("dark-blue")
 
-
         self.folder_path = None  # Store the selected folder path
-        # flags for frame visibility toggle
-        self.tag_frame_visible = False
+
+        # path of source and destinaion folder mm, fd, and ff
         self.renamed_music_folder = None
         self.path_of_music_manager = None
+        self.destination_dup_folder_fd = None
+        self.source_dup_folder_fd = None
+        self.source_folder_ff = None
+        self.destination_folder_ff = None
+
+        # flags for frame visibility toggle
+        self.tag_frame_visible = False
         self.flag_music_manager_frame = False
         self.flag_filter_files_frame_visible = False
         self.flag_filter_duplicates_frame_visible = False
-
-        self.destination_dup_folder = None
-        self.source_dup_folder = None
 
         self.custom_extensions = []
 
@@ -424,9 +426,10 @@ class MusicMetadataEditor:
             self.folder_path_display.insert(0, folder_path)
             self.folder_path_display.configure(state='readonly')
 
-            # pass folder path for music manager
-            self.music_folder_path_pass = folder_path
-            self.folder_path_pass(folder_path)
+            # pass folder path for music manager, filter files, filter duplicates
+            self.folder_path_pass_music_manager(folder_path)
+            self.folder_path_pass_filter_duplicates(folder_path)
+            self.folder_path_pass_filter_files(folder_path)
 
             # Clear the Treeview
             for item in self.tree.get_children():
@@ -689,7 +692,7 @@ class MusicMetadataEditor:
             self.tag_frame_visible = False
             self.toggle_button_mm.configure(text="Tag Editor")
             self.music_manager_window_frame()
-            self.update_path_label()
+            self.update_path_label_music_manager()
         elif self.flag_music_manager_frame:
             self.paned_window.remove(self.music_manager_frame)
             self.flag_music_manager_frame = False
@@ -701,12 +704,14 @@ class MusicMetadataEditor:
             self.toggle_button_fd.configure(text="Filter Duplicates")
             self.toggle_button_mm.configure(text="Tag Editor")
             self.music_manager_window_frame()
+            self.update_path_label_music_manager()
         elif self.flag_filter_files_frame_visible:
             self.paned_window.remove(self.filter_files_frame_ff)
             self.flag_filter_files_frame_visible = False
             self.toggle_button_ff.configure(text="Filter Files")
             self.toggle_button_mm.configure(text="Tag Editor")
             self.music_manager_window_frame()
+            self.update_path_label_music_manager()
 
 
     def toggle_tag_frame_and_filter_duplicates(self):
@@ -715,12 +720,14 @@ class MusicMetadataEditor:
             self.tag_frame_visible = False
             self.toggle_button_fd.configure(text="Tag Editor")
             self.filter_duplicates_window()
+            self.update_path_label_filter_duplicates()
         elif self.flag_music_manager_frame:
             self.paned_window.remove(self.music_manager_frame)
             self.flag_music_manager_frame = False
             self.toggle_button_mm.configure(text="Music Manager")
             self.toggle_button_fd.configure(text="Tag Editor")
             self.filter_duplicates_window()
+            self.update_path_label_filter_duplicates()
         elif self.flag_filter_duplicates_frame_visible:
             self.paned_window.remove(self.frame_filter_duplicate)
             self.flag_filter_duplicates_frame_visible = False
@@ -732,6 +739,7 @@ class MusicMetadataEditor:
             self.toggle_button_ff.configure(text="Filter Files")
             self.toggle_button_fd.configure(text="Tag Editor")
             self.filter_duplicates_window()
+            self.update_path_label_filter_duplicates()
 
 
     def toggle_tag_frame_and_filter_files(self):
@@ -740,18 +748,21 @@ class MusicMetadataEditor:
             self.tag_frame_visible = False
             self.toggle_button_ff.configure(text="Tag Editor")
             self.frame_for_file_filter_by_extension()
+            self.update_path_label_filter_files()
         elif self.flag_music_manager_frame:
             self.paned_window.remove(self.music_manager_frame)
             self.flag_music_manager_frame = False
             self.toggle_button_mm.configure(text="Music Manager")
             self.toggle_button_ff.configure(text="Tag Editor")
             self.frame_for_file_filter_by_extension()
+            self.update_path_label_filter_files()
         elif self.flag_filter_duplicates_frame_visible:
             self.paned_window.remove(self.frame_filter_duplicate)
             self.flag_filter_duplicates_frame_visible = False
             self.toggle_button_fd.configure(text="Filter Duplicates")
             self.toggle_button_ff.configure(text="Tag Editor")
             self.frame_for_file_filter_by_extension()
+            self.update_path_label_filter_files()
         elif self.flag_filter_files_frame_visible:
             self.paned_window.remove(self.filter_files_frame_ff)
             self.flag_filter_files_frame_visible = False
@@ -876,30 +887,30 @@ class MusicMetadataEditor:
         self.music_manager_frame.grid_columnconfigure(0, weight=1)  # Make the second column expand horizontally
 
 
-    def folder_path_pass(self, folder_path):
+    def folder_path_pass_music_manager(self, folder_path):
         self.path_of_music_manager = folder_path
         if self.flag_music_manager_frame:
             self.music_manager_folder_entry_mm.delete(0, "end")
             self.renamed_music_folder_entry_mm.delete(0, "end")
             self.music_manager_folder_entry_mm.insert(0, self.path_of_music_manager)
-            self.update_path_label()
+            self.update_path_label_music_manager()
 
 
     def select_music_manager_folder_path(self):
         self.path_of_music_manager = filedialog.askdirectory()
         self.music_manager_folder_entry_mm.delete(0, "end")
         self.music_manager_folder_entry_mm.insert(0, self.path_of_music_manager)
-        self.update_path_label()
+        self.update_path_label_music_manager()
 
 
     def select_renamed_music_folder(self):
         self.renamed_music_folder = filedialog.askdirectory()
         self.renamed_music_folder_entry_mm.delete(0, "end")
         self.renamed_music_folder_entry_mm.insert(0, self.renamed_music_folder)
-        self.update_path_label()
+        self.update_path_label_music_manager()
 
 
-    def update_path_label(self):
+    def update_path_label_music_manager(self):
         if self.path_of_music_manager and self.renamed_music_folder:
             source_text = f"Source: {self.path_of_music_manager}"
             destination_text = f"Destination: {self.renamed_music_folder}"
@@ -1217,6 +1228,14 @@ class MusicMetadataEditor:
             self.update_feedback(alert_feedback_message)
 
 
+    def folder_path_pass_filter_duplicates(self, folder_path):
+        self.source_dup_folder_fd = folder_path
+        if self.flag_filter_duplicates_frame_visible:
+            self.source_folder_entry_fd.delete(0, "end")
+            self.destination_folder_entry_fd.delete(0, "end")
+            self.source_folder_entry_fd.insert(0, self.source_dup_folder_fd)
+            self.update_path_label_filter_duplicates()
+
     def select_source_folder(self):
         self.source_dup_folder_fd = self.get_directory_dialog()
         # self.source_folder.set(self.source_dup_folder_fd)
@@ -1228,6 +1247,19 @@ class MusicMetadataEditor:
         # self.destination_folder.set(self.destination_dup_folder_fd)
         self.destination_folder_entry_fd.delete(0, "end")
         self.destination_folder_entry_fd.insert(0, self.destination_dup_folder_fd)
+
+    def update_path_label_filter_duplicates(self):
+        if self.source_dup_folder_fd and self.destination_dup_folder_fd:
+            self.source_folder_entry_fd.delete(0, "end")
+            self.source_folder_entry_fd.insert(0, self.source_dup_folder_fd)
+            self.destination_folder_entry_fd.delete(0, "end")
+            self.destination_folder_entry_fd.insert(0, self.destination_dup_folder_fd)
+        elif self.source_dup_folder_fd:
+            self.source_folder_entry_fd.delete(0, "end")
+            self.source_folder_entry_fd.insert(0, self.source_dup_folder_fd)
+        elif self.destination_dup_folder_fd:
+            self.destination_folder_entry_fd.delete(0, "end")
+            self.destination_folder_entry_fd.insert(0, self.destination_dup_folder_fd)
 
     def get_directory_dialog(self):
         top = customtkinter.CTkToplevel(self.frame_filter_duplicate)
@@ -1507,7 +1539,7 @@ class MusicMetadataEditor:
 
     def select_filter_files_source_folder(self):
         folder = self.ask_directory_path_dialog()
-        self.source_folder_ff.set(folder)
+        self.source_folder_ff = folder
         self.source_folder_entry_ff.delete(0, "end")
         self.source_folder_entry_ff.insert(0, folder)
         # self.filter_files_frame_ff.focus_force()
@@ -1515,10 +1547,34 @@ class MusicMetadataEditor:
 
     def select_filter_files_dest_folder(self):
         folder = self.ask_directory_path_dialog()
-        self.destination_folder_ff.set(folder)
+        self.destination_folder_ff = folder
         self.destination_folder_entry_ff.delete(0, "end")
         self.destination_folder_entry_ff.insert(0, folder)
         # self.filter_files_frame_ff.focus_force()
+
+
+    def folder_path_pass_filter_files(self, folder_path):
+        self.source_folder_ff = folder_path
+        if self.flag_filter_files_frame_visible:
+            self.source_folder_entry_ff.delete(0, "end")
+            self.destination_folder_entry_ff.delete(0, "end")
+            self.source_folder_entry_ff.insert(0, self.source_folder_ff)
+            self.update_path_label_filter_files()
+
+
+    def update_path_label_filter_files(self):
+        if self.source_folder_ff and self.destination_folder_ff:
+            print(self.destination_folder_ff)
+            self.source_folder_entry_ff.delete(0, "end")
+            self.source_folder_entry_ff.insert(0, self.source_folder_ff)
+            self.destination_folder_entry_ff.delete(0, "end")
+            self.destination_folder_entry_ff.insert(0, self.destination_folder_ff)
+        elif self.source_folder_ff:
+            self.source_folder_entry_ff.delete(0, "end")
+            self.source_folder_entry_ff.insert(0, self.source_folder_ff)
+        elif self.destination_folder_ff:
+            self.destination_folder_entry_ff.delete(0, "end")
+            self.destination_folder_entry_ff.insert(0, self.destination_folder_ff)
 
 
     def ask_directory_path_dialog(self):
@@ -1551,14 +1607,14 @@ class MusicMetadataEditor:
 
 
     def filter_files_by_extenstion(self):
-        source_folder = self.source_folder_ff.get()
-        destination_folder = self.destination_folder_ff.get()
+        source_folder = self.source_folder_ff
+        destination_folder = self.destination_folder_ff
 
         counter = 0
         file_already_exist = 0
 
         if not source_folder or not destination_folder:
-            self.show_error_message("Error! Folders not selected!!", "Please select both source and destination folders.")
+            self.open_error_message("Error! Folders not selected!!", "Please select both source and destination folders.")
             return
 
         file_extensions = tuple(self.custom_extensions)
@@ -1610,15 +1666,15 @@ class MusicMetadataEditor:
 
 
         if not self.custom_extensions:
-            self.show_error_message("Error! File extenstion not added!", "You haven't added the file extension.\n\nYou can add any file type extension to filter like, mp3, flac, m4a, mp4, doc, txt, bmp, png, jpg, and may more.")
+            self.open_error_message("Error! File extenstion not added!", "You haven't added the file extension.\n\nYou can add any file type extension to filter like, mp3, flac, m4a, mp4, doc, txt, bmp, png, jpg, and may more.")
             return
 
         if not found_music and file_extensions:
-            self.show_info_message("Info! Folder empty!!", "Source folder is empty.\n\nThere is no files in source folder.")
+            self.open_info_message("Info! Folder empty!!", "Source folder is empty.\n\nThere is no files in source folder.")
             return
         elif not file_exists_counter:
             if singleFile:
-                self.show_alert_message("Alert! Selected .ext file not found!!", "There is no files with the selected extenstion.\n\nYou can try different file extension.")
+                self.open_alert_message("Alert! Selected .ext file not found!!", "There is no files with the selected extenstion.\n\nYou can try different file extension.")
                 return
 
         feedback_message += "\nSelected files separated successfully.\n"
@@ -1629,31 +1685,19 @@ class MusicMetadataEditor:
         
         already_exist_message = "All files already exist in destination.\n\nNo. of Skipped file (already exists): " + str(file_already_exist)
         if file_already_exist > 0 and counter == 0:
-            self.show_alert_message("Alert! All File exists!!", already_exist_message)
+            self.open_alert_message("Alert! All File exists!!", already_exist_message)
         
         if file_already_exist == 0 and counter > 0:
             onlysuccessmessage = "Selected files separated successfully.\n\nTotal files moved: " + str(counter) + "\nNo duplicates found."
-            self.show_success_message("Success! Process Completed!!", onlysuccessmessage)
+            self.open_success_message("Success! Process Completed!!", onlysuccessmessage)
 
         if file_already_exist > 0 and counter > 0:
             successmessage = "Selected files separated successfully.\n\nTotal files moved: " + str(counter) + "\nNo. of Skipped file (already exists): " + str(file_already_exist)
-            self.show_success_message("Success! Process completed!!", successmessage)
+            self.open_success_message("Success! Process completed!!", successmessage)
 
         # self.feedback_text_ff.delete(1.0, "end")
         self.feedback_text_ff.insert("end", feedback_message)  # Display message
         self.feedback_text_ff.see("end")
-
-    def show_info_message(self, title, message):
-        CustomMessageBox(title, message, "info")
-
-    def show_error_message(self, title, message):
-        CustomMessageBox(title, message, "error")
-
-    def show_alert_message(self, title, message):
-        CustomMessageBox(title, message, "alert")
-
-    def show_success_message(self, title, message):
-        CustomMessageBox(title, message, "success")
 
     def clear_feedback(self):
         self.feedback_text_ff.delete(1.0, "end")
