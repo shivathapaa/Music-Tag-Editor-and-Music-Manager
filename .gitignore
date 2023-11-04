@@ -1,4 +1,9 @@
-myenv
-venv
-backups
-requirements.txt
+# Ignore virtual environment directories
+venv/
+env/
+virtualenv/
+.venv/
+myenv/
+test.py
+
+__pycache__/
