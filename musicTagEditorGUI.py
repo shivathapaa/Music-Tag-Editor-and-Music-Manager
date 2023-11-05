@@ -27,6 +27,9 @@ class MusicMetadataEditor:
         customtkinter.set_appearance_mode("system")
         customtkinter.set_default_color_theme("dark-blue")
 
+        # Get the current appearance mode.
+        self.appearance_mode = customtkinter.get_appearance_mode()
+
         self.folder_path = None  # Store the selected folder path
 
         # path of source and destinaion folder mm, fd, and ff
@@ -44,6 +47,8 @@ class MusicMetadataEditor:
         self.flag_music_manager_frame = False
         self.flag_filter_files_frame_visible = False
         self.flag_filter_duplicates_frame_visible = False
+
+        self.track_disc_error = False
 
         self.custom_extensions = []
 
@@ -117,9 +122,11 @@ class MusicMetadataEditor:
         text_color = root._apply_appearance_mode(customtkinter.ThemeManager.theme["CTkLabel"]["text_color"])
         selected_color = root._apply_appearance_mode(customtkinter.ThemeManager.theme["CTkButton"]["fg_color"])
 
+        # Create a custom style for treeview
         style = ttk.Style()
         style.theme_use('default')
-        style.configure("Treeview", headings=bg_color, background=bg_color, foreground=text_color, fieldbackground=bg_color, borderwidth=0)
+        style.configure("Treeview.Heading")
+        style.configure("Treeview", headings=bg_color, background=bg_color, foreground=text_color, fieldbackground=bg_color, borderwidth=0, rowheight=30, font=("Arial", 9))
         style.map('Treeview', background=[('selected', bg_color)], foreground=[('selected', selected_color)])
 
         # Create a Treeview widget to display music file information
@@ -298,6 +305,7 @@ class MusicMetadataEditor:
         # Ensure the selected file is an image
         if album_art_path and not album_art_path.lower().endswith((".jpg", ".jpeg", ".png")):
             print("Please select a valid image file.")
+            self.open_error_message("Error! Invalid image selected!!", "Please select appropriate image file.\nIt accepts .jpg, .jpeg or, .png.")
         else:
             if album_art_path:
                 with open(album_art_path, 'rb') as album_art_file:
@@ -449,7 +457,22 @@ class MusicMetadataEditor:
                     if any(file.endswith("." + format) for format in self.supported_formats):
                         file_path = os.path.join(root, file)
                         self.file_info = self.get_music_file_info(file_path)
-                        self.tree.insert("", "end", text=self.file_info[0], values=self.file_info[1:])
+                        self.tree.insert("", "end", image=self.file_info[0], text=self.file_info[1], values=self.file_info[2:])
+
+            if self.appearance_mode == "Light":
+                # For Light mode
+                # Apply the custom styles to the TreeView items based on their position
+                for i, item in enumerate(self.tree.get_children()):
+                    if i % 2 != 0:
+                        self.tree.tag_configure("EvenRow.Treeview", background="#FAF9F6")
+                        self.tree.item(item, tags=("EvenRow.Treeview",))
+            else:
+                # For Dark mode
+                # Apply the custom styles to the TreeView items based on their position
+                for i, item in enumerate(self.tree.get_children()):
+                    if i % 2 != 0:
+                        self.tree.tag_configure("EvenRow.Treeview", background="#262728")
+                        self.tree.item(item, tags=("EvenRow.Treeview",))
 
 
     def refresh_treeview_after_tag_update(self):
@@ -462,11 +485,11 @@ class MusicMetadataEditor:
                     treeview_selected_item_path = self.get_item_path_of_selected_item_treeview(self.tree, selected_individual_item)
                     selected_individual_file_info = self.get_music_file_info(treeview_selected_item_path)
                     # Re-insert the updated item at the same position
-                    self.tree.item(item, text=selected_individual_file_info[0], values=selected_individual_file_info[1:])
+                    self.tree.item(item, image=selected_individual_file_info[0], text=selected_individual_file_info[1], values=selected_individual_file_info[2:])
                 
         # self.on_treeview_select(self.event_binding_selection_treeview)
 
-
+    # Get the absolute path for the refreshering after updating or saving tags
     def get_item_path_of_selected_item_treeview(self, treeview_tree, selected_item_id):
         full_file_name = treeview_tree.item(selected_item_id, "text")
         for root, dirs, files in os.walk(self.folder_path):
@@ -480,6 +503,39 @@ class MusicMetadataEditor:
 
     def get_metadata(self, file_path):
         try:
+            # for passing album art to distinguish more clearly (like in android music player)
+            # audio = mutagen.File(file_path, easy=True)
+            # if audio is not None:
+            #     album_art_data = None
+
+            #     # Extract album art from MP3 using eyeD3
+            #     if audio.filename.endswith(".mp3"):
+            #         audiofile = eyed3.load(audio.filename)
+            #         if audiofile.tag and audiofile.tag.images:
+            #             album_art_data = audiofile.tag.images[0].image_data
+            #     # Extract album art from FLAC using mutagen
+            #     elif audio.filename.endswith(".flac"):
+            #         audiofile = mutagen.flac.FLAC(audio.filename)
+            #         if audiofile.pictures:
+            #             album_art_data = audiofile.pictures[0].data
+            #     elif 'APIC:' in audio:
+            #         album_art_data = audio['APIC:'].data
+            #     else:
+            #         print("Message: Album art not found or cannot be accessed.")
+
+            #     if album_art_data:
+            #         image = Image.open(io.BytesIO(album_art_data))
+            #         # Resize the image to fit in row size
+            #         desired_size = (25, 25)
+            #         image = image.resize(desired_size, Image.BILINEAR)
+            #         # Convert the PIL Image to a PhotoImage
+            #         photo = ImageTk.PhotoImage(image)
+            #     else:
+            #         # Clear the label if no album art is found in the ID3 tags
+            #         photo = ""
+            #         print("Message: Album art not found or cannot be accessed.")
+            photo = ""  # Remove it if above code uncommented
+
             song = taglib.File(file_path)
             # Extract track number and total tracks
             track_number, total_tracks = (song.tags.get("TRACKNUMBER", [""])[0].split('/') if song.tags.get("TRACKNUMBER") and '/' in song.tags.get("TRACKNUMBER", [""])[0] else [song.tags.get("TRACKNUMBER", [""])[0], ""]) if song.tags.get("TRACKNUMBER") else ("", "")
@@ -508,6 +564,7 @@ class MusicMetadataEditor:
                 "Duration": duration,
                 "Filesize": file_size,
                 "Sample Rate": "use Tinytag",
+                "album_art": photo,
             }
             return metadata
         except Exception as e:
@@ -530,8 +587,9 @@ class MusicMetadataEditor:
         artist = extract_metadata.get('Artist')
         album = extract_metadata.get('Album')
         album_artist = extract_metadata.get('Album Artist')
+        album_art = extract_metadata.get('album_art')
 
-        return (file_name, title, track_number, artist, album, album_artist, file_ext)
+        return (album_art, file_name, title, track_number, artist, album, album_artist, file_ext)
 
 
     def enable_editing(self):
@@ -552,8 +610,11 @@ class MusicMetadataEditor:
 
     def update_metadata(self, file_path, metadata):
         try:
-            song = taglib.File(file_path)
-
+            if file_path:
+                song = taglib.File(file_path)
+            else:
+                self.open_error_message("Error! No music file selected!!", "No file selected. \nPlease select a file to update.")
+                return
             if "Title" in metadata:
                 song.tags["TITLE"] = [metadata["Title"]]
             if "Album" in metadata:
@@ -577,12 +638,14 @@ class MusicMetadataEditor:
                             track_number = f"{track_number}"
                         else:
                             track_number = ""
-                            print("Disc number not valid or not entered.")
+                            print("Track number not valid or not entered.")
+                            self.track_disc_error = True
 
                     # Remove all white spaces from the string
                     track_total_value = track_total_value.replace(" ", "")
-                    if track_total_value.isdigit() and int(track_total_value) > 0:
-                        track = f"{track_number}/{track_total_value}"
+                    if track_total_value.isdigit():
+                        if int(track_total_value) > 0:
+                            track = f"{track_number}/{track_total_value}"
                     elif track_number:
                             # Remove all white spaces from the string
                             track_number = track_number.replace(" ", "")
@@ -591,6 +654,7 @@ class MusicMetadataEditor:
                     else:
                         track = ""
                         print("Track number not valid or  not entered.")
+                        self.track_disc_error = True
                 elif track_number:
                         # Remove all white spaces from the string
                         track_number = track_number.replace(" ", "")
@@ -599,9 +663,11 @@ class MusicMetadataEditor:
                         else:
                             track = ""
                             print("Track number not valid or not entered.")
+                            self.track_disc_error = True
                 else:
                     track = ""
                     print("Track number not valid or not entered.")
+                    self.track_disc_error = True
                     
                 song.tags["TRACKNUMBER"] = [track]
             if "Disc" in metadata:
@@ -616,11 +682,12 @@ class MusicMetadataEditor:
                         else:
                             disc_number = ""
                             print("Disc number not valid or not entered.")  
-
+                            self.track_disc_error = True
                     # Remove all white spaces from the string
                     disc_total_value = disc_total_value.replace(" ", "")
-                    if disc_total_value.isdigit() and int(disc_total_value) > 0:
-                        disc = f"{disc_number}/{disc_total_value}"
+                    if disc_total_value.isdigit():
+                        if int(disc_total_value) > 0:
+                            disc = f"{disc_number}/{disc_total_value}"
                     elif disc_number:
                         # Remove all white spaces from the string
                         disc_number = disc_number.replace(" ", "")
@@ -629,6 +696,7 @@ class MusicMetadataEditor:
                     else:
                         disc = ""
                         print("Disc number not valid or not entered.")
+                        self.track_disc_error = True
                 elif disc_number:
                     # Remove all white spaces from the string
                     disc_number = disc_number.replace(" ", "")
@@ -637,9 +705,11 @@ class MusicMetadataEditor:
                     else:
                         disc = ""
                         print("Disc number not valid or not entered.")
+                        self.track_disc_error = True
                 else:
                     disc = ""
                     print("Disc number not valid or not entered.")
+                    self.track_disc_error = True
 
                 song.tags["DISCNUMBER"] = [disc]
             if "Year" in metadata:
@@ -653,6 +723,8 @@ class MusicMetadataEditor:
 
 
     def save_metadata(self):
+        file_path = None
+        
         if self.editable_flag:
             self.enable_editing()
 
@@ -677,8 +749,12 @@ class MusicMetadataEditor:
                     new_value = self.editable_entries[meta_key].get()
                     if new_value:
                         metadata_to_update = {meta_key: new_value}
-                        self.update_metadata(file_path, metadata_to_update)
-
+                        if file_path:
+                            self.update_metadata(file_path, metadata_to_update)
+                        else:
+                            self.open_error_message("Error! No music file selected!!", "No file selected. \nPlease select a file to update.")
+                            return
+            
         except Exception as e:
             print(f"Error: {str(e)}")
 
@@ -690,8 +766,12 @@ class MusicMetadataEditor:
         # self.album_art_data = None
 
         try:
-            # Updating album art
-            audio = mutagen.File(file_path, easy=True)
+            if file_path:
+                # Updating album art
+                audio = mutagen.File(file_path, easy=True)
+            else:
+                self.open_error_message("Error! No music file selected!!", "No file selected. \nPlease select a file to update.")
+                return
 
             if self.album_art_data:
                 # Update album art in MP3 using eyeD3
@@ -718,6 +798,10 @@ class MusicMetadataEditor:
             
             self.album_art_data = None
             self.refresh_treeview_after_tag_update()
+
+            if self.track_disc_error:
+                self.track_disc_error = False
+                self.open_error_message("Error! Invalid Track and/or Disc No.!!", "You have entered invalid Disc/Track number or/and Disc/Track total details.\n\nPlease input valid details and try again.\nHowever, your other changes are saved!")
 
         except Exception as e:
             # Handle the exception, e.g., show an error message to the user
@@ -1604,7 +1688,7 @@ class MusicMetadataEditor:
 
     def update_path_label_filter_files(self):
         if self.source_folder_ff and self.destination_folder_ff:
-            print(self.destination_folder_ff)
+            # print(self.destination_folder_ff)
             self.source_folder_entry_ff.delete(0, "end")
             self.source_folder_entry_ff.insert(0, self.source_folder_ff)
             self.destination_folder_entry_ff.delete(0, "end")
