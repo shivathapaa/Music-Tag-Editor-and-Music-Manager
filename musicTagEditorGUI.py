@@ -37,6 +37,8 @@ class MusicMetadataEditor:
         self.source_folder_ff = None
         self.destination_folder_ff = None
 
+        self.selected_items_in_treeview = None
+
         # flags for frame visibility toggle
         self.tag_frame_visible = False
         self.flag_music_manager_frame = False
@@ -266,6 +268,7 @@ class MusicMetadataEditor:
         for row_index in range(20):
             self.tag_frame.grid_rowconfigure(row_index, weight=1)
 
+        # keep reference of the treeview selected items even when the frame changes mm, ff, fd, te
         if self.event_binding_selection_treeview:
             self.on_treeview_select(self.event_binding_selection_treeview)
             
@@ -313,6 +316,8 @@ class MusicMetadataEditor:
     def on_treeview_select(self, event):
         # Get the selected item from the Treeview
         selected_item = self.tree.selection()
+        # store selected_item as global variable for refreshing it after tag update
+        self.selected_items_in_treeview = selected_item
         self.add_trk_disc_total = False
         self.add_trk_disc_total_mp3 = False
 
@@ -331,8 +336,11 @@ class MusicMetadataEditor:
             else:
                 print(f"File '{file_name}' not found in the directory tree.")
             
-            audio = mutagen.File(file_path, easy=True)
-            extract_metadata = self.get_metadata(file_path)
+            if file_path:
+                audio = mutagen.File(file_path, easy=True)
+                extract_metadata = self.get_metadata(file_path)
+            else:
+                self.open_alert_message("Alert! Refresh folder path!!", "It looks like you have used other functionalities, please re-select the folder path to refresh the path changes.")
 
             update_entries = ["Title", "Album", "Album Artist", "Artist", "Genre", "Composer", "Comment", "Track", "Disc", "Total Tracks", "Year", "Total Discs"]
 
@@ -440,8 +448,34 @@ class MusicMetadataEditor:
                 for file in files:
                     if any(file.endswith("." + format) for format in self.supported_formats):
                         file_path = os.path.join(root, file)
-                        file_info = self.get_music_file_info(file_path)
-                        self.tree.insert("", "end", text=file_info[0], values=file_info[1:])
+                        self.file_info = self.get_music_file_info(file_path)
+                        self.tree.insert("", "end", text=self.file_info[0], values=self.file_info[1:])
+
+
+    def refresh_treeview_after_tag_update(self):
+        if self.selected_items_in_treeview:
+            selected_individual_item = self.selected_items_in_treeview[0]
+            # Clear the Treeview selected item for refreshing updates
+            for item in self.tree.get_children():
+                if item == selected_individual_item:
+                    item_index_of_selected_item = self.tree.index(item)
+                    treeview_selected_item_path = self.get_item_path_of_selected_item_treeview(self.tree, selected_individual_item)
+                    selected_individual_file_info = self.get_music_file_info(treeview_selected_item_path)
+                    # Re-insert the updated item at the same position
+                    self.tree.item(item, text=selected_individual_file_info[0], values=selected_individual_file_info[1:])
+                
+        # self.on_treeview_select(self.event_binding_selection_treeview)
+
+
+    def get_item_path_of_selected_item_treeview(self, treeview_tree, selected_item_id):
+        full_file_name = treeview_tree.item(selected_item_id, "text")
+        for root, dirs, files in os.walk(self.folder_path):
+            if full_file_name in files:
+                absolute_file_path = os.path.join(root, full_file_name)
+                # found the file, break out of the loop
+                break
+
+        return absolute_file_path
 
 
     def get_metadata(self, file_path):
@@ -624,13 +658,18 @@ class MusicMetadataEditor:
 
         # Save the edited metadata
         selected_item = self.tree.selection()
-        if selected_item:
-            file_name = self.tree.item(selected_item, 'text')
-            for root, dirs, files in os.walk(self.folder_path):
-                if file_name in files:
-                    file_path = os.path.join(root, file_name)
-                    # found the file, break out of the loop
-                    break
+        if self.folder_path:
+            if selected_item:
+                file_name = self.tree.item(selected_item, 'text')
+                for root, dirs, files in os.walk(self.folder_path):
+                    if file_name in files:
+                        file_path = os.path.join(root, file_name)
+                        # found the file, break out of the loop
+                        break
+        else:
+            self.open_error_message("Error! No folder selected!!", "No folder selected. There are no files to save.")
+            return
+
 
         try:
             for meta_key, format_key in self.metadata_key_mapping.items():
@@ -678,6 +717,7 @@ class MusicMetadataEditor:
                     self.album_art_data = None
             
             self.album_art_data = None
+            self.refresh_treeview_after_tag_update()
 
         except Exception as e:
             # Handle the exception, e.g., show an error message to the user
