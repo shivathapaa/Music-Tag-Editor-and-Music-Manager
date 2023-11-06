@@ -44,6 +44,8 @@ class MusicMetadataEditor:
         self.selected_items_in_treeview = None
         self.sort_column = None  # Keep track of the currently sorted column
 
+        self.total_music_counter = 0
+
         # flags for frame visibility toggle
         self.tag_frame_visible = False
         self.flag_music_manager_frame = False
@@ -142,7 +144,7 @@ class MusicMetadataEditor:
         style.map('Treeview', background=[('selected', bg_color)], foreground=[('selected', selected_color)])
 
         # Create a Treeview widget to display music file information
-        self.tree = ttk.Treeview(self.paned_window, columns=("", "", "", "", "", ""))
+        self.tree = ttk.Treeview(self.paned_window, columns=("", "", "", "", "", "", ""))
         self.paned_window.add(self.tree, weight=4)
 
         # Add vertical scrollbar
@@ -156,9 +158,9 @@ class MusicMetadataEditor:
         tree_x_scrollbar.pack(side="bottom", fill="x")
 
         # Column headings for the Treeview
-        headings = ["File Name", "Title", "#", "Artist", "Album", "Album Artist", "Type"]
-        column_widths = [180, 160, 30, 160, 160, 170, 70]
-        column_anchors = ['w', 'w', 'center', 'w', 'w', 'w', 'center']  # Column anchors for alignment
+        headings = ["SN", "File Name", "Title", "#", "Artist", "Album", "Album Artist", "Type"]
+        column_widths = [50, 180, 160, 30, 160, 160, 170, 70]
+        column_anchors = ['w', 'w', 'w', 'center', 'w', 'w', 'w', 'center']  # Column anchors for alignment
         # total_width = sum(column_widths)
         for i, heading in enumerate(headings):
             self.tree.heading(f"#{i}", text=heading, command=lambda col=i: self.sort_treeview(col))
@@ -317,6 +319,8 @@ class MusicMetadataEditor:
 
         # Update the column header arrow indicator (optional)
         self.update_column_indicator(col, reverse)
+        self.update_serial_numbers()
+
 
     def update_column_indicator(self, col, reverse):
         # Remove " ▼" from the last sorted column
@@ -330,6 +334,11 @@ class MusicMetadataEditor:
         arrow = " ▼" if self.sort_order.get(col, False) else " ▲"
         self.tree.heading(col, text=self.tree.heading(col)["text"].replace(" ▼", "") + arrow)
         self.sort_column = col
+
+
+    def update_serial_numbers(self):
+        for index, item in enumerate(self.tree.get_children('')):
+            self.tree.item(item, text=index + 1)
 
 
     def select_album_art(self):
@@ -356,6 +365,7 @@ class MusicMetadataEditor:
 
 
     def on_treeview_select(self, event):
+        file_path = None
         # Get the selected item from the Treeview
         selected_item = self.tree.selection()
         # store selected_item as global variable for refreshing it after tag update
@@ -369,7 +379,7 @@ class MusicMetadataEditor:
         if selected_item:
             # self.editable_flag = not self.editable_flag
 
-            file_name = self.tree.item(selected_item, 'text')
+            file_name = self.tree.item(selected_item, 'values')[0]
             for root, dirs, files in os.walk(self.folder_path):
                 if file_name in files:
                     file_path = os.path.join(root, file_name)
@@ -382,7 +392,7 @@ class MusicMetadataEditor:
                 audio = mutagen.File(file_path, easy=True)
                 extract_metadata = self.get_metadata(file_path)
             else:
-                self.open_alert_message("Alert! Refresh folder path!!", "It looks like you have used other functionalities, please re-select the folder path to refresh the path changes.")
+                self.open_alert_message("Alert! Refresh/Reselect folder path!!", "It looks like you have used other functionalities, please re-select the folder path to refresh the path changes.")
 
             update_entries = ["Title", "Album", "Album Artist", "Artist", "Genre", "Composer", "Comment", "Track", "Disc", "Total Tracks", "Year", "Total Discs"]
 
@@ -469,8 +479,8 @@ class MusicMetadataEditor:
 
 
     def select_folder(self):
-        folder_path = "G:/musictotest"
-        # folder_path = filedialog.askdirectory()
+        self.total_music_counter = 0
+        folder_path = filedialog.askdirectory()
         if folder_path:
             self.folder_path = folder_path
             self.folder_path_display.configure(state='normal')
@@ -493,7 +503,9 @@ class MusicMetadataEditor:
                     if any(file.endswith("." + format) for format in self.supported_formats):
                         file_path = os.path.join(root, file)
                         self.file_info = self.get_music_file_info(file_path)
-                        self.tree.insert("", "end", image=self.file_info[0], text=self.file_info[1], values=self.file_info[2:])
+                        self.total_music_counter += 1
+                        # Insert the item with a image, index/serial number, and values
+                        item = self.tree.insert("", "end", image=self.file_info[0], text=self.total_music_counter, values=self.file_info[1:])
 
             if self.appearance_mode == "Light":
                 # For Light mode
@@ -521,13 +533,17 @@ class MusicMetadataEditor:
                     treeview_selected_item_path = self.get_item_path_of_selected_item_treeview(self.tree, selected_individual_item)
                     selected_individual_file_info = self.get_music_file_info(treeview_selected_item_path)
                     # Re-insert the updated item at the same position
-                    self.tree.item(item, image=selected_individual_file_info[0], text=selected_individual_file_info[1], values=selected_individual_file_info[2:])
+                    # increment the index to cover 0 start i.e.item_index_of_selected_item + 1
+                    self.tree.item(item, image=selected_individual_file_info[0], text=item_index_of_selected_item + 1, values=selected_individual_file_info[1:])
+
+            notification_message = "Metadata updated successfully."
+            self.show_notification(notification_message)
                 
         # self.on_treeview_select(self.event_binding_selection_treeview)
 
     # Get the absolute path for the refreshering after updating or saving tags
     def get_item_path_of_selected_item_treeview(self, treeview_tree, selected_item_id):
-        full_file_name = treeview_tree.item(selected_item_id, "text")
+        full_file_name = treeview_tree.item(selected_item_id, 'values')[0]
         for root, dirs, files in os.walk(self.folder_path):
             if full_file_name in files:
                 absolute_file_path = os.path.join(root, full_file_name)
@@ -772,7 +788,7 @@ class MusicMetadataEditor:
         selected_item = self.tree.selection()
         if self.folder_path:
             if selected_item:
-                file_name = self.tree.item(selected_item, 'text')
+                file_name = self.tree.item(selected_item, 'values')[0]
                 for root, dirs, files in os.walk(self.folder_path):
                     if file_name in files:
                         file_path = os.path.join(root, file_name)
@@ -1894,8 +1910,7 @@ class MusicMetadataEditor:
         def close_notification():
             notification.destroy()
 
-        notification.after(2200, close_notification)  # Close the notification after some milliseconds
-
+        notification.after(1200, close_notification)  # Close the notification after some milliseconds
 
 
 if __name__ == "__main__":
