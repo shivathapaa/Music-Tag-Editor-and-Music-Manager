@@ -90,33 +90,42 @@ class MusicMetadataEditor:
         self.root.geometry(f"{window_width}x{window_height}")
 
         # Create a Frame to hold the buttons and folder path display
-        folder_selection = customtkinter.CTkFrame(self.root)
-        folder_selection.grid(row=0, column=0, sticky='w')
+        main_folder_selection_entry = customtkinter.CTkFrame(self.root)
+        main_folder_selection_entry.grid(row=0, column=0, sticky='w', pady=10)
+
+        mm_ff_fd_frame_selection = customtkinter.CTkFrame(self.root)
+        mm_ff_fd_frame_selection.grid(row=0, column=1, sticky='e', pady=10)
 
         # Create the "Select Folder" button
-        select_folder_button = customtkinter.CTkButton(folder_selection, text="Select Folder", command=self.select_folder)
+        select_folder_button = customtkinter.CTkButton(main_folder_selection_entry, text="Select Folder", command=self.select_folder)
         select_folder_button.grid(row=0, column=0, padx=10, pady=10)
 
         # Create a read-only text box to display the selected folder path
-        self.folder_path_display = customtkinter.CTkEntry(folder_selection, state='readonly', width=400)
-        self.folder_path_display.grid(row=0, column=1, padx=10, pady=10, sticky='nsew')
+        self.folder_path_display = customtkinter.CTkEntry(main_folder_selection_entry, state='readonly', width=350)
+        self.folder_path_display.grid(row=0, column=1, padx=(0, 10), pady=10, sticky='we')
 
         # Create a button to show/hide tag_frame or Music Manager
-        self.toggle_button_mm = customtkinter.CTkButton(folder_selection, text="Music Manager", command=self.toggle_tag_frame_and_music_manager)
-        self.toggle_button_mm.grid(row=0, column=2, padx=10, pady=10, sticky='w')
+        self.toggle_button_mm = customtkinter.CTkButton(mm_ff_fd_frame_selection, text="Music Manager", command=self.toggle_tag_frame_and_music_manager)
+        self.toggle_button_mm.grid(row=0, column=0, padx=(10, 0), pady=10, sticky='e')
 
         # Create a button to show/hide tag_frame or Filter Music
-        self.toggle_button_ff = customtkinter.CTkButton(folder_selection, text="Filter Music", command=self.toggle_tag_frame_and_filter_files)
-        self.toggle_button_ff.grid(row=0, column=3, padx=10, pady=10, sticky='w')
+        self.toggle_button_ff = customtkinter.CTkButton(mm_ff_fd_frame_selection, text="Filter Music", command=self.toggle_tag_frame_and_filter_files)
+        self.toggle_button_ff.grid(row=0, column=1, padx=(10, 0), pady=10, sticky='e')
 
         # Create a button to show/hide tag_frame or Filter Duplicates
-        self.toggle_button_fd = customtkinter.CTkButton(folder_selection, text="Filter Duplicates", command=self.toggle_tag_frame_and_filter_duplicates)
-        self.toggle_button_fd.grid(row=0, column=4, padx=10, pady=10, sticky='w')
+        self.toggle_button_fd = customtkinter.CTkButton(mm_ff_fd_frame_selection, text="Filter Duplicates", command=self.toggle_tag_frame_and_filter_duplicates)
+        self.toggle_button_fd.grid(row=0, column=2, padx=(10, 10), pady=10, sticky='e')
+
+        main_folder_selection_entry.grid_columnconfigure((0, 1), weight=1)
+        main_folder_selection_entry.grid_rowconfigure(0, weight=1)
+
+        mm_ff_fd_frame_selection.grid_columnconfigure((0, 1, 2), weight=1)
+        mm_ff_fd_frame_selection.grid_rowconfigure(0, weight=1)
 
         # Create a PanedWindow to hold the Treeview
         self.paned_window = ttk.Panedwindow(self.root, orient=tk.HORIZONTAL)
         # paned_window.minsize(width=100)
-        self.paned_window.grid(row=1, column=0, columnspan=2, sticky='nsew', padx=10, pady=(5, 25))
+        self.paned_window.grid(row=1, column=0, columnspan=2, sticky='nsew', padx=10, pady=(5, 15))
 
         bg_color = root._apply_appearance_mode(customtkinter.ThemeManager.theme["CTkFrame"]["fg_color"])
         text_color = root._apply_appearance_mode(customtkinter.ThemeManager.theme["CTkLabel"]["text_color"])
@@ -163,7 +172,7 @@ class MusicMetadataEditor:
         # self.music_manager_window_frame()
 
         # Configure grid column and row weights for resizing
-        self.root.grid_columnconfigure(0, weight=1)
+        self.root.grid_columnconfigure((0, 1), weight=1)
         self.root.grid_rowconfigure(1, weight=1)
 
         # Add weights to the PanedWindow's components for resizing
