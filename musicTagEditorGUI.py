@@ -26,6 +26,7 @@ class MusicMetadataEditor:
         self.root.title("Music Metadata Editor")
         customtkinter.set_appearance_mode("system")
         customtkinter.set_default_color_theme("dark-blue")
+        self.sort_order = {}  # Dictionary to store the sort order for each column
 
         # Get the current appearance mode.
         self.appearance_mode = customtkinter.get_appearance_mode()
@@ -41,6 +42,7 @@ class MusicMetadataEditor:
         self.destination_folder_ff = None
 
         self.selected_items_in_treeview = None
+        self.sort_column = None  # Keep track of the currently sorted column
 
         # flags for frame visibility toggle
         self.tag_frame_visible = False
@@ -116,6 +118,7 @@ class MusicMetadataEditor:
         self.toggle_button_fd = customtkinter.CTkButton(mm_ff_fd_frame_selection, text="Filter Duplicates", command=self.toggle_tag_frame_and_filter_duplicates)
         self.toggle_button_fd.grid(row=0, column=2, padx=(10, 10), pady=10, sticky='e')
 
+        # Make the frames responsive (for horizontal only, (For vertical = change self.root row(0)))
         main_folder_selection_entry.grid_columnconfigure((0, 1), weight=1)
         main_folder_selection_entry.grid_rowconfigure(0, weight=1)
 
@@ -158,7 +161,7 @@ class MusicMetadataEditor:
         column_anchors = ['w', 'w', 'center', 'w', 'w', 'w', 'center']  # Column anchors for alignment
         # total_width = sum(column_widths)
         for i, heading in enumerate(headings):
-            self.tree.heading(f"#{i}", text=heading, command=lambda col=i: self.sort_treeview(col, False))
+            self.tree.heading(f"#{i}", text=heading, command=lambda col=i: self.sort_treeview(col))
             # self.tree.column(f"#{i}", width=column_widths[i], anchor=column_anchors[i], stretch=False)
             if i == len(headings) - 1:
                 self.tree.column(f"#{i}", width=column_widths[i], anchor=column_anchors[i], stretch=True)      
@@ -291,20 +294,42 @@ class MusicMetadataEditor:
         # Ends the ui part
         # ---------------------------------------------------------------
 
-    def sort_treeview(self, col, reverse):
-        # Exclude "Type" column from sorting
-        if col == 6:  # Adjust the column index accordingly
+    def sort_treeview(self, col):
+        # Exclude "sn" column from sorting
+        if col == 0:
             return
 
-        items = [(self.tree.set(item, col), item) for item in self.tree.get_children('')]
-        items.sort(reverse=reverse)
+        col -= 1
 
-        # Rearrange items in sorted positions
-        for index, (val, item) in enumerate(items):
+        # Toggle the sort order for the column
+        if col in self.sort_order:
+            self.sort_order[col] = not self.sort_order[col]
+        else:
+            self.sort_order[col] = False  # Default to ascending order
+
+        reverse = self.sort_order[col]
+
+        data = [(self.tree.set(item, col), item) for item in self.tree.get_children('')]
+        data.sort(reverse=reverse, key=lambda x: str(x[0]).lower())  # Sort values case-insensitively
+
+        for index, (val, item) in enumerate(data):
             self.tree.move(item, '', index)
 
-        # Reverse sort next time
-        self.tree.heading(col, command=lambda: self.sort_treeview(col, not reverse))
+        # Update the column header arrow indicator (optional)
+        self.update_column_indicator(col, reverse)
+
+    def update_column_indicator(self, col, reverse):
+        # Remove " ▼" from the last sorted column
+        if self.sort_column or self.sort_column == 0:
+            if " ▼" in self.tree.heading(self.sort_column)["text"]:
+                self.tree.heading(self.sort_column, text=self.tree.heading(self.sort_column)["text"].replace(" ▼", ""))
+            elif " ▲" in self.tree.heading(self.sort_column)["text"]:
+                self.tree.heading(self.sort_column, text=self.tree.heading(self.sort_column)["text"].replace(" ▲", ""))
+        
+        # Update the currently sorted column header to indicate sorting order
+        arrow = " ▼" if self.sort_order.get(col, False) else " ▲"
+        self.tree.heading(col, text=self.tree.heading(col)["text"].replace(" ▼", "") + arrow)
+        self.sort_column = col
 
 
     def select_album_art(self):
