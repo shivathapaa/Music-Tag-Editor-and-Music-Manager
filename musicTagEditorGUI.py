@@ -56,6 +56,7 @@ class MusicMetadataEditor:
         self.flag_filter_duplicates_frame_visible = False
 
         self.track_disc_error = False
+        self.already_showed_bitdepth_notification = False
 
         self.mm_ff_fd_used = False
 
@@ -113,17 +114,25 @@ class MusicMetadataEditor:
         self.folder_path_display = customtkinter.CTkEntry(main_folder_selection_entry, state='readonly', width=350)
         self.folder_path_display.grid(row=0, column=1, padx=(0, 10), pady=10, sticky='we')
 
+        # create a label for displaying file_type
+        self.music_file_type = customtkinter.CTkLabel(main_folder_selection_entry, text="")
+        self.music_file_type.grid(row=0, column=2, sticky='w', padx=(10, 10), pady=10)
+
+        # create a label for displaying number of total music files
+        self.total_tracks_label = customtkinter.CTkLabel(mm_ff_fd_frame_selection, text="")
+        self.total_tracks_label.grid(row=0, column=0, sticky='w', padx=(10, 0), pady=10)
+
         # Create a button to show/hide tag_frame or Music Manager
         self.toggle_button_mm = customtkinter.CTkButton(mm_ff_fd_frame_selection, text="Music Manager", command=self.toggle_tag_frame_and_music_manager)
-        self.toggle_button_mm.grid(row=0, column=0, padx=(10, 0), pady=10, sticky='e')
+        self.toggle_button_mm.grid(row=0, column=1, padx=(10, 0), pady=10, sticky='e')
 
         # Create a button to show/hide tag_frame or Filter Music
         self.toggle_button_ff = customtkinter.CTkButton(mm_ff_fd_frame_selection, text="Filter Music", command=self.toggle_tag_frame_and_filter_files)
-        self.toggle_button_ff.grid(row=0, column=1, padx=(10, 0), pady=10, sticky='e')
+        self.toggle_button_ff.grid(row=0, column=2, padx=(10, 0), pady=10, sticky='e')
 
         # Create a button to show/hide tag_frame or Filter Duplicates
         self.toggle_button_fd = customtkinter.CTkButton(mm_ff_fd_frame_selection, text="Filter Duplicates", command=self.toggle_tag_frame_and_filter_duplicates)
-        self.toggle_button_fd.grid(row=0, column=2, padx=(10, 10), pady=10, sticky='e')
+        self.toggle_button_fd.grid(row=0, column=3, padx=(10, 10), pady=10, sticky='e')
 
         # Make the frames responsive (for horizontal only, (For vertical = change self.root row(0)))
         main_folder_selection_entry.grid_columnconfigure((0, 1), weight=1)
@@ -442,6 +451,8 @@ class MusicMetadataEditor:
                     elif key == "Filename":
                         entry_widget.delete(0, 'end')
                         entry_widget.insert(0, os.path.splitext(file_name)[0])
+                        # update the music file type label in the row 0
+                        self.music_file_type.configure(text=f"Type: {file_name.split('.')[-1].lower()}")
                     elif key == "Bitrate":
                         entry_widget.configure(text=extract_metadata[key])
                     elif key == "Bit-Depth":
@@ -450,8 +461,13 @@ class MusicMetadataEditor:
                             entry_widget.configure(text=audio.info.bits_per_sample)
                         except:
                             entry_widget.configure(text="")
-                            notification_message = "Couldn't extract Bit-Depth of file type: 'mp3'."
-                            self.show_notification(notification_message)
+                            # show this notification only once to the user
+                            if self.already_showed_bitdepth_notification:
+                                pass
+                            else:
+                                self.already_showed_bitdepth_notification = True
+                                notification_message = "Couldn't extract Bit-Depth of file type: 'mp3'."
+                                self.show_notification(notification_message)
                             # print("My warning:-> Couldn't extract Bit-Depth.")
                     elif key == "Sample Rate":
                         # entry_widget.configure(text=f"{extract_metadata[key]} kHz")
@@ -517,6 +533,9 @@ class MusicMetadataEditor:
                         self.total_music_counter += 1
                         # Insert the item with a image, index/serial number, and values
                         item = self.tree.insert("", "end", image=self.file_info[0], text=self.total_music_counter, values=self.file_info[1:])
+
+            # Update total tracks label in row 0
+            self.total_tracks_label.configure(text=f"Total music: {self.total_music_counter}")
 
             if self.appearance_mode == "Light":
                 # For Light mode
@@ -1942,7 +1961,7 @@ class MusicMetadataEditor:
     def show_notification(self, notification_message):
         notification = customtkinter.CTkToplevel(root)
         notification.title("Notification")
-        notification.geometry("600x50+500+200")  # Both size and position
+        notification.geometry("600x50+400+250")  # Both size and position
         notification.attributes('-topmost', True)  # Show on top of other windows
         # set icon image
         icon_path_notification = "icons\infobit.ico"
@@ -1961,7 +1980,7 @@ class MusicMetadataEditor:
         def close_notification():
             notification.destroy()
 
-        notification.after(1200, close_notification)  # Close the notification after some milliseconds
+        notification.after(2000, close_notification)  # Close the notification after some milliseconds
 
 
 if __name__ == "__main__":
