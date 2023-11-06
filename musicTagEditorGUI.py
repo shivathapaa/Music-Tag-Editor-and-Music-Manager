@@ -400,7 +400,9 @@ class MusicMetadataEditor:
                             entry_widget.configure(text=audio.info.bits_per_sample)
                         except:
                             entry_widget.configure(text="")
-                            print("My warning:-> Couldn't extract Bit-Depth.")
+                            notification_message = "Couldn't extract Bit-Depth of file type: 'mp3'."
+                            self.show_notification(notification_message)
+                            # print("My warning:-> Couldn't extract Bit-Depth.")
                     elif key == "Sample Rate":
                         # entry_widget.configure(text=f"{extract_metadata[key]} kHz")
                         entry_widget.configure(text=f"{audio.info.sample_rate / 1000:.1f} kHz")
@@ -568,9 +570,11 @@ class MusicMetadataEditor:
             }
             return metadata
         except Exception as e:
+            notification_message = "Some metadata could not be accessed. Try to filter files and try again."
+            self.show_notification(notification_message)
             print("!!!!Exception Occured!!!!")
             print(f"Error: {str(e)}")
-            return ("Unknown", "Unknown", "Unknown", "Unknown", "Unknown", "Unknown", "Unknown", "Unknown", "Unknown", "Unknown", "Unknown", "Unknown", "Unknown", "Unknown", "Unknown", "Unknown")
+            return
 
 
     def get_music_file_info(self, file_path):
@@ -720,6 +724,8 @@ class MusicMetadataEditor:
             song.save()
         except Exception as e:
             print(f"Error: {str(e)}")
+            notification_message = "Some problem occured while saving tags. Recheck the input data."
+            self.show_notification(notification_message)
 
 
     def save_metadata(self):
@@ -794,6 +800,8 @@ class MusicMetadataEditor:
 
                 else:
                     print("Message: Could not update the album art.")
+                    notification_message = "Could not update the album art."
+                    self.show_notification(notification_message)
                     self.album_art_data = None
             
             self.album_art_data = None
@@ -1830,9 +1838,29 @@ class MusicMetadataEditor:
     # End of filter files/music
     # ====================================================================
 
+    def show_notification(self, notification_message):
+        notification = customtkinter.CTkToplevel(root)
+        notification.title("Notification")
+        notification.geometry("600x50+500+200")  # Both size and position
+        notification.attributes('-topmost', True)  # Show on top of other windows
+        # set icon image
+        icon_path_notification = "icons\infobit.ico"
+        if os.path.exists(icon_path_notification):
+            notification.iconbitmap(icon_path_notification)
 
+        notification_message_font = ("Arial", 14)
 
+        notification_label = customtkinter.CTkLabel(notification, text=notification_message, font=notification_message_font)
+        notification_label.grid(row=0, column=0, padx=10, pady=10)
 
+        # Configure the column to expand and fill available space
+        notification.grid_rowconfigure(0, weight=1)
+        notification.grid_columnconfigure(0, weight=1)
+
+        def close_notification():
+            notification.destroy()
+
+        notification.after(2200, close_notification)  # Close the notification after some milliseconds
 
 
 
