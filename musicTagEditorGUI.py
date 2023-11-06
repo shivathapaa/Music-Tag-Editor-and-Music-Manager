@@ -42,6 +42,9 @@ class MusicMetadataEditor:
         self.destination_folder_ff = None
 
         self.selected_items_in_treeview = None
+        self.pass_folder_path_after_using_mm_ff_fd = None # for refreshing after using mm, fd, and ff
+        self.file_name_for_check_after_ff_fd_mm = None
+        self.to_compare_file_names_for_ff_fd_mm = []
         self.sort_column = None  # Keep track of the currently sorted column
 
         self.total_music_counter = 0
@@ -53,6 +56,8 @@ class MusicMetadataEditor:
         self.flag_filter_duplicates_frame_visible = False
 
         self.track_disc_error = False
+
+        self.mm_ff_fd_used = False
 
         self.custom_extensions = []
 
@@ -380,6 +385,7 @@ class MusicMetadataEditor:
             # self.editable_flag = not self.editable_flag
 
             file_name = self.tree.item(selected_item, 'values')[0]
+            self.file_name_for_check_after_ff_fd_mm = file_name
             for root, dirs, files in os.walk(self.folder_path):
                 if file_name in files:
                     file_path = os.path.join(root, file_name)
@@ -480,7 +486,12 @@ class MusicMetadataEditor:
 
     def select_folder(self):
         self.total_music_counter = 0
-        folder_path = filedialog.askdirectory()
+        if self.mm_ff_fd_used:
+            folder_path = self.pass_folder_path_after_using_mm_ff_fd
+        else:    
+            folder_path = filedialog.askdirectory()
+            self.pass_folder_path_after_using_mm_ff_fd = folder_path
+
         if folder_path:
             self.folder_path = folder_path
             self.folder_path_display.configure(state='normal')
@@ -521,6 +532,25 @@ class MusicMetadataEditor:
                     if i % 2 != 0:
                         self.tree.tag_configure("EvenRow.Treeview", background="#262728")
                         self.tree.item(item, tags=("EvenRow.Treeview",))
+
+
+    def refresh_after_ff_fd_mm(self):
+        previous_file_not_found = False
+        if self.file_name_for_check_after_ff_fd_mm:
+            prev_file_name = self.file_name_for_check_after_ff_fd_mm
+            for item in self.tree.get_children():
+                values = self.tree.item(item, 'values')
+                if values and values[0] == prev_file_name:
+                    self.tree.selection_set(item)  # Select the row with the matching file path
+                    previous_file_not_found = False
+                    break
+                else:
+                    previous_file_not_found = True
+
+            if previous_file_not_found:
+                print("Previously selected file doesnot exists after the changes.")
+        else:
+            print("Previously selected file doesnot exists after the changes.")
 
 
     def refresh_treeview_after_tag_update(self):
@@ -1296,17 +1326,24 @@ class MusicMetadataEditor:
         self.message_text_mm.insert("end", message)
         self.message_text_mm.see("end")
 
+        # reload the main treeview for the path/file changes
+        self.mm_ff_fd_used = True
+        self.select_folder()
+        self.mm_ff_fd_used = False
+        self.refresh_after_ff_fd_mm()
+
+
     def open_info_message(self, title, message):
-        CustomMessageBox(title, message, "info")
+        CustomMessageBox(self.root, title, message, "info")
 
     def open_error_message(self, title, message):
-        CustomMessageBox(title, message, "error")
+        CustomMessageBox(self.root, title, message, "error")
 
     def open_alert_message(self, title, message):
-        CustomMessageBox(title, message, "alert")
+        CustomMessageBox(self.root, title, message, "alert")
 
     def open_success_message(self, title, message):
-        CustomMessageBox(title, message, "success")
+        CustomMessageBox(self.root, title, message, "success")
 
     def show_separate_music_dialog(self):
         separate_dialog = FilterMusic()
@@ -1471,7 +1508,7 @@ class MusicMetadataEditor:
         duplicate_file_names = []
 
         feedback_inserted = False
-        feedback_message_start = f"\n\n----------------------------------------------------NEW START----------------------------------------------------\n\n"
+        feedback_message_start = f"\n\n---------------------------------------NEW START---------------------------------------\n\n"
 
         counterFirstLvl = 0
         counterSecondLvl = 0
@@ -1617,6 +1654,13 @@ class MusicMetadataEditor:
         # self.feedback_text_fd.delete(1.0, "end")
         self.feedback_text_fd.insert("end", feedback_message)
         self.feedback_text_fd.see("end")
+
+        # reload the main treeview for the path/file changes
+        self.mm_ff_fd_used = True
+        self.select_folder()
+        self.mm_ff_fd_used = False
+        self.refresh_after_ff_fd_mm()
+
 
     def get_tag(self, file_path):
         try:
@@ -1785,7 +1829,7 @@ class MusicMetadataEditor:
         self.custom_extensions = []  
         self.update_selected_extensions_label() 
         self.feedback_text_ff.delete(1.0, "end")
-        self.feedback_text_ff.insert("end", "All extensions have been deleted.\n")
+        self.feedback_text_ff.insert("end", "All extensions have been deleted.\nYou can add new ones, if you'd like to filter more files.")
 
 
     def filter_files_by_extenstion(self):
@@ -1880,6 +1924,13 @@ class MusicMetadataEditor:
         # self.feedback_text_ff.delete(1.0, "end")
         self.feedback_text_ff.insert("end", feedback_message)  # Display message
         self.feedback_text_ff.see("end")
+
+        # reload the main treeview for the path/file changes
+        self.mm_ff_fd_used = True
+        self.select_folder()
+        self.mm_ff_fd_used = False
+        self.refresh_after_ff_fd_mm()
+
 
     def clear_feedback(self):
         self.feedback_text_ff.delete(1.0, "end")
