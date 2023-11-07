@@ -58,6 +58,7 @@ class MusicMetadataEditor:
 
         self.track_disc_error = False
         self.already_showed_bitdepth_notification = False
+        self.error_message_display_for_save = False
 
         self.corrupted_file_found = False
         self.corrupt_file_print_once_only_message = True
@@ -614,12 +615,31 @@ class MusicMetadataEditor:
                     self.tree.item(item, image=selected_individual_file_info[0], text=item_index_of_selected_item + 1, values=selected_individual_file_info[1:])
 
             self.insert_albumart_in_main_ui(audio)
+   
+            if self.track_disc_error == True and self.error_message_display_for_save == False:
+                self.open_error_message("Error! Invalid Track and/or Disc No.!!", "You have entered invalid Disc/Track number or/and Disc/Track total details.\n\nPlease input valid details and try again.\nHowever, your other changes are saved!")
+            elif self.track_disc_error == False and self.error_message_display_for_save == True:
+                self.open_error_message("Error! Invalid Year!!", "Please enter valid 'Year' data i.e., YYYY for 'mp3', and\n YYYY-MM-DD or YYYY-MM or YYYY for other file types.\nHowever, other changes have been saved.")
+            elif self.track_disc_error == True and self.error_message_display_for_save == True:
+                self.open_error_message("Error! Invalid Track and/or Disc No. and/or Year!!", "You have entered invalid Disc/Track number or/and Disc/Track total details.\n\Please enter valid data!.\nFor 'Year' data i.e., YYYY for 'mp3', and,\n YYYY-MM-DD or YYYY-MM or YYYY for other file types.\nHowever, your other changes are saved!")
+            else:
+                if self.corrupted_file_found == False and self.value_updated_to_save == True and self.album_art_updated == False:
+                    notification_message = "Metadata updated successfully."
+                    self.show_notification(notification_message)
+                elif self.corrupted_file_found == False and self.value_updated_to_save == True and self.album_art_updated == True:
+                    notification_message = "Metadata with Album art updated successfully."
+                    self.show_notification(notification_message)
+                elif self.corrupted_file_found == False and self.value_updated_to_save == False and self.album_art_updated == True:
+                    notification_message = "Album art updated successfully."
+                    self.show_notification(notification_message)
+                else:
+                    notification_message = "No changes made to save."
+                    self.show_notification(notification_message)
 
-            if not self.corrupted_file_found:
-                notification_message = "Metadata updated successfully."
-                self.show_notification(notification_message)
-            
             self.corrupted_file_found = False
+            self.album_art_updated = False
+            self.track_disc_error = False
+            self.error_message_display_for_save = False
                 
         # self.on_treeview_select(self.event_binding_selection_treeview)
 
@@ -861,12 +881,11 @@ class MusicMetadataEditor:
                 if file_path.lower().endswith(".mp3"):
                     # Check the length of the digit string
                     if len(year_date) == 4:
-                        print("i am inside")
                         # Year is in YYYY format
                         song.tags["DATE"] = [year_date]
                     else:
                         # Year doesn't match either format
-                        self.open_error_message("Error! Invalid Year!!", "Please enter valid 'Year' data i.e., YYYY for 'mp3', and\n YYYY-MM-DD or YYYY-MM or YYYY for other file types.")
+                        self.error_message_display_for_save = True
                 else:
                     # Check the length of the digit string
                     if len(year_date) == 4:
@@ -877,7 +896,7 @@ class MusicMetadataEditor:
                         song.tags["DATE"] = [year_date]
                     else:
                         # Year doesn't match either format
-                        self.open_error_message("Error! Invalid Year!!", "Please enter valid 'Year' data i.e., YYYY for 'mp3', and\n YYYY-MM-DD or YYYY-MM or YYYY for other file types.")
+                        self.error_message_display_for_save = True # message will be passed (from refresh function)
 
             if "Comment" in metadata:
                 song.tags["COMMENT"] = [metadata["Comment"]]
@@ -891,6 +910,9 @@ class MusicMetadataEditor:
 
     def save_metadata(self):
         file_path = None
+        self.value_updated_to_save = False
+        self.album_art_updated = False
+        get_metadata_to_compare = []
         
         if self.editable_flag:
             self.enable_editing()
@@ -911,17 +933,31 @@ class MusicMetadataEditor:
 
 
         try:
+            if file_path:
+                get_metadata_to_compare = self.get_metadata(file_path)
+
             for meta_key, format_key in self.metadata_key_mapping.items():
                 if meta_key not in self.exclude_labels:
-                    new_value = self.editable_entries[meta_key].get()
+                    if meta_key in get_metadata_to_compare:
+                        if self.editable_entries[meta_key].get() == get_metadata_to_compare[meta_key]:
+                            new_value = ""
+                        else:
+                            new_value = self.editable_entries[meta_key].get()
+
                     if new_value:
+                        self.value_updated_to_save = True
                         metadata_to_update = {meta_key: new_value}
                         if file_path:
                             self.update_metadata(file_path, metadata_to_update)
                         else:
                             self.open_error_message("Error! No music file selected!!", "No file selected. \nPlease select a file to update.")
                             return
-            
+
+            if self.value_updated_to_save == True:
+                # self.value_updated_to_save = False
+                print("Updated Successfully!")
+            else:
+                print("No value changed to update.")
         except Exception as e:
             print(f"Error: {str(e)}")
 
@@ -952,6 +988,7 @@ class MusicMetadataEditor:
                     audiofile = eyed3.load(audio.filename)
                     audiofile.tag.images[0].image_data = self.album_art_data
                     audiofile.tag.save()
+                    self.album_art_updated = True
 
                 # Update album art in m4a using mutagen MP4
                 elif audio.filename.lower().endswith(".m4a"):
@@ -963,33 +1000,33 @@ class MusicMetadataEditor:
                     # Add the new album art
                     audiofile['covr'] = [self.album_art_data]
                     audiofile.save()
+                    self.album_art_updated = True
 
                 # Update album art in FLAC using mutagen
                 elif audio.filename.lower().endswith(".flac"):
                     audiofile = mutagen.flac.FLAC(audio.filename)
                     audiofile.pictures[0].data = self.album_art_data
                     audiofile.save()
+                    self.album_art_updated = True
 
                 # Update album art in other formats using mutagen
                 elif 'APIC:' in audio:
                     audiofile = mutagen.File(audio.filename)
                     audiofile['APIC:'].data = self.album_art_data
                     audiofile.save()
+                    self.album_art_updated = True
 
                 else:
                     print("Message: Could not update the album art.")
                     notification_message = "Could not update the album art."
                     self.show_notification(notification_message)
                     self.album_art_data = None
+                    self.album_art_updated = False
             
             self.album_art_data = None
 
             if audio is not None:
                 self.refresh_treeview_after_tag_update(audio)
-
-            if self.track_disc_error:
-                self.track_disc_error = False
-                self.open_error_message("Error! Invalid Track and/or Disc No.!!", "You have entered invalid Disc/Track number or/and Disc/Track total details.\n\nPlease input valid details and try again.\nHowever, your other changes are saved!")
 
         except Exception as e:
             # Handle the exception, e.g., show an error message to the user
