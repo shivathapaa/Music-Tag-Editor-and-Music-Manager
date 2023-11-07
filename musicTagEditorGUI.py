@@ -377,12 +377,45 @@ class MusicMetadataEditor:
                         photo = customtkinter.CTkImage(light_image=cover_art_image, dark_image=cover_art_image, size=(150, 150))
                         self.album_art_label.configure(image=photo, text="")
                         self.album_art_label.image = photo  # Keep a reference
-                        print(photo)
-                        print("----")
                     else:
                         self.album_art_label.configure(image="")
                         self.album_art_label.image = None  # Remove the reference
 
+    def insert_albumart_in_main_ui(self, audio):
+        if audio is not None:
+            album_art_data = None
+
+            # Extract album art from MP3 using eyeD3
+            if audio.filename.endswith(".mp3"):
+                audiofile = eyed3.load(audio.filename)
+                if audiofile.tag and audiofile.tag.images:
+                    album_art_data = audiofile.tag.images[0].image_data
+            # Extract album art from m4a using mutagen MP4
+            elif audio.filename.endswith(".m4a"):
+                audiofile = mutagen.mp4.MP4(audio.filename)
+                if 'covr' in audiofile:
+                    album_art_data = audiofile['covr'][0]
+            # Extract album art from FLAC using mutagen
+            elif audio.filename.endswith(".flac"):
+                audiofile = mutagen.flac.FLAC(audio.filename)
+                if audiofile.pictures:
+                    album_art_data = audiofile.pictures[0].data
+            elif 'APIC:' in audio:
+                album_art_data = audio['APIC:'].data
+            else:
+                print("Message: Album art not found or cannot be accessed.")
+                self.album_art_label.configure(image="", text="No album art found\nfor this muisc.")
+                self.album_art_label.image = None
+
+            if album_art_data:
+                image = Image.open(io.BytesIO(album_art_data))
+                photo = customtkinter.CTkImage(light_image=image, dark_image=image, size=(150, 150))
+                self.album_art_label.configure(image=photo, text="")
+                self.album_art_label.image = photo
+            else:
+                # Clear the label if no album art is found in the ID3 tags
+                self.album_art_label.configure(image="")
+                self.album_art_label.image = None
 
     def on_treeview_select(self, event):
         file_path = None
@@ -425,39 +458,7 @@ class MusicMetadataEditor:
             update_entries = ["Title", "Album", "Album Artist", "Artist", "Genre", "Composer", "Comment", "Track", "Disc", "Total Tracks", "Year", "Total Discs"]
 
             if audio is not None:
-                album_art_data = None
-
-                # Extract album art from MP3 using eyeD3
-                if audio.filename.endswith(".mp3"):
-                    audiofile = eyed3.load(audio.filename)
-                    if audiofile.tag and audiofile.tag.images:
-                        album_art_data = audiofile.tag.images[0].image_data
-                # Extract album art from m4a using mutagen MP4
-                elif audio.filename.endswith(".m4a"):
-                    audiofile = mutagen.mp4.MP4(audio.filename)
-                    if 'covr' in audiofile:
-                        album_art_data = audiofile['covr'][0]
-                # Extract album art from FLAC using mutagen
-                elif audio.filename.endswith(".flac"):
-                    audiofile = mutagen.flac.FLAC(audio.filename)
-                    if audiofile.pictures:
-                        album_art_data = audiofile.pictures[0].data
-                elif 'APIC:' in audio:
-                    album_art_data = audio['APIC:'].data
-                else:
-                    print("Message: Album art not found or cannot be accessed.")
-                    self.album_art_label.configure(image="", text="No album art found\nfor this muisc.")
-                    self.album_art_label.image = None
-
-                if album_art_data:
-                    image = Image.open(io.BytesIO(album_art_data))
-                    photo = customtkinter.CTkImage(light_image=image, dark_image=image, size=(150, 150))
-                    self.album_art_label.configure(image=photo, text="")
-                    self.album_art_label.image = photo
-                else:
-                    # Clear the label if no album art is found in the ID3 tags
-                    self.album_art_label.configure(image="")
-                    self.album_art_label.image = None
+                self.insert_albumart_in_main_ui(audio)
 
                 # Update metadata editor entries with the selected music file's information
                 for key, entry_widget in self.editable_entries.items():
@@ -599,7 +600,7 @@ class MusicMetadataEditor:
             print("Previously selected file doesnot exists after the changes.")
 
 
-    def refresh_treeview_after_tag_update(self):
+    def refresh_treeview_after_tag_update(self, audio):
         if self.selected_items_in_treeview:
             selected_individual_item = self.selected_items_in_treeview[0]
             # Clear the Treeview selected item for refreshing updates
@@ -611,6 +612,8 @@ class MusicMetadataEditor:
                     # Re-insert the updated item at the same position
                     # increment the index to cover 0 start i.e.item_index_of_selected_item + 1
                     self.tree.item(item, image=selected_individual_file_info[0], text=item_index_of_selected_item + 1, values=selected_individual_file_info[1:])
+
+            self.insert_albumart_in_main_ui(audio)
 
             if not self.corrupted_file_found:
                 notification_message = "Metadata updated successfully."
@@ -951,7 +954,9 @@ class MusicMetadataEditor:
                     self.album_art_data = None
             
             self.album_art_data = None
-            self.refresh_treeview_after_tag_update()
+
+            if audio is not None:
+                self.refresh_treeview_after_tag_update(audio)
 
             if self.track_disc_error:
                 self.track_disc_error = False
