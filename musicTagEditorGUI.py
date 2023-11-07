@@ -17,6 +17,7 @@ import mutagen # for cover art of flac, wav, aif
 from tinytag import TinyTag
 from mutagen import File
 from mutagen.flac import FLAC
+from mutagen.mp4 import MP4
 from mutagen.id3 import APIC
 
 
@@ -57,6 +58,9 @@ class MusicMetadataEditor:
 
         self.track_disc_error = False
         self.already_showed_bitdepth_notification = False
+
+        self.corrupted_file_found = False
+        self.corrupt_file_print_once_only_message = True
 
         self.mm_ff_fd_used = False
 
@@ -371,10 +375,12 @@ class MusicMetadataEditor:
                     if self.album_art_data:
                         cover_art_image = Image.open(io.BytesIO(self.album_art_data))
                         photo = customtkinter.CTkImage(light_image=cover_art_image, dark_image=cover_art_image, size=(150, 150))
-                        self.album_art_label.configure(image=photo)
+                        self.album_art_label.configure(image=photo, text="")
                         self.album_art_label.image = photo  # Keep a reference
+                        print(photo)
+                        print("----")
                     else:
-                        self.album_art_label.configure(image=None)
+                        self.album_art_label.configure(image="")
                         self.album_art_label.image = None  # Remove the reference
 
 
@@ -404,7 +410,14 @@ class MusicMetadataEditor:
                 print(f"File '{file_name}' not found in the directory tree.")
             
             if file_path:
-                audio = mutagen.File(file_path, easy=True)
+                try:
+                    audio = mutagen.File(file_path, easy=True)
+                except:
+                    audio = None
+                    self.corrupted_file_found =  True
+                    notification_message = "This file is corrupted or cannot be accessed for updating metadata."
+                    self.show_notification(notification_message)
+
                 extract_metadata = self.get_metadata(file_path)
             else:
                 self.open_alert_message("Alert! Refresh/Reselect folder path!!", "It looks like you have used other functionalities, please re-select the folder path to refresh the path changes.")
@@ -419,6 +432,11 @@ class MusicMetadataEditor:
                     audiofile = eyed3.load(audio.filename)
                     if audiofile.tag and audiofile.tag.images:
                         album_art_data = audiofile.tag.images[0].image_data
+                # Extract album art from m4a using mutagen MP4
+                elif audio.filename.endswith(".m4a"):
+                    audiofile = mutagen.mp4.MP4(audio.filename)
+                    if 'covr' in audiofile:
+                        album_art_data = audiofile['covr'][0]
                 # Extract album art from FLAC using mutagen
                 elif audio.filename.endswith(".flac"):
                     audiofile = mutagen.flac.FLAC(audio.filename)
@@ -428,17 +446,17 @@ class MusicMetadataEditor:
                     album_art_data = audio['APIC:'].data
                 else:
                     print("Message: Album art not found or cannot be accessed.")
-                    self.album_art_label.configure(image=None)
+                    self.album_art_label.configure(image="", text="No album art found\nfor this muisc.")
                     self.album_art_label.image = None
 
                 if album_art_data:
                     image = Image.open(io.BytesIO(album_art_data))
                     photo = customtkinter.CTkImage(light_image=image, dark_image=image, size=(150, 150))
-                    self.album_art_label.configure(image=photo)
+                    self.album_art_label.configure(image=photo, text="")
                     self.album_art_label.image = photo
                 else:
                     # Clear the label if no album art is found in the ID3 tags
-                    self.album_art_label.configure(image=None)
+                    self.album_art_label.configure(image="")
                     self.album_art_label.image = None
 
                 # Update metadata editor entries with the selected music file's information
@@ -495,9 +513,18 @@ class MusicMetadataEditor:
             else:
                 # Reset metadata editor entries and clear the album art label
                 for entry_widget in self.editable_entries.values():
-                    entry_widget.delete(0, 'end')
-                self.album_art_label.configure(image=None)
+                    try:
+                        entry_widget.delete(0, 'end')
+                    except:
+                        self.corrupt_file_print_once_only_message = True
+                        
+                if self.corrupt_file_print_once_only_message:
+                    print("My AttributeError: 'CTkLabel' object has no attribute 'delete'.")
+
+                self.album_art_label.configure(image="")
                 self.album_art_label.image = None
+
+                self.corrupt_file_print_once_only_message = False
 
 
     def select_folder(self):
@@ -585,8 +612,11 @@ class MusicMetadataEditor:
                     # increment the index to cover 0 start i.e.item_index_of_selected_item + 1
                     self.tree.item(item, image=selected_individual_file_info[0], text=item_index_of_selected_item + 1, values=selected_individual_file_info[1:])
 
-            notification_message = "Metadata updated successfully."
-            self.show_notification(notification_message)
+            if not self.corrupted_file_found:
+                notification_message = "Metadata updated successfully."
+                self.show_notification(notification_message)
+            
+            self.corrupted_file_found = False
                 
         # self.on_treeview_select(self.event_binding_selection_treeview)
 
@@ -867,13 +897,19 @@ class MusicMetadataEditor:
         for label, entry_widget in self.editable_entries.items():
             if label in self.complete_editable_labels:
                 entry_widget.configure(state='readonly')
-        self.album_art_label.configure(image=None)
+        self.album_art_label.configure(image="")
         # self.album_art_data = None
 
         try:
             if file_path:
                 # Updating album art
-                audio = mutagen.File(file_path, easy=True)
+                try:
+                    audio = mutagen.File(file_path, easy=True)
+                except:
+                    audio = None
+                    self.corrupted_file_found = True
+                    notification_message = "This file is corrupted or cannot be accessed for updating metadata."
+                    self.show_notification(notification_message)
             else:
                 self.open_error_message("Error! No music file selected!!", "No file selected. \nPlease select a file to update.")
                 return
@@ -884,6 +920,17 @@ class MusicMetadataEditor:
                     audiofile = eyed3.load(audio.filename)
                     audiofile.tag.images[0].image_data = self.album_art_data
                     audiofile.tag.save()
+
+                # Update album art in m4a using mutagen MP4
+                elif audio.filename.endswith(".m4a"):
+                    audiofile = mutagen.mp4.MP4(audio.filename)
+                    if 'covr' in audiofile:
+                        # Remove existing cover art (if any)
+                        del audiofile['covr']
+
+                    # Add the new album art
+                    audiofile['covr'] = [self.album_art_data]
+                    audiofile.save()
 
                 # Update album art in FLAC using mutagen
                 elif audio.filename.endswith(".flac"):
@@ -1959,14 +2006,15 @@ class MusicMetadataEditor:
     # ====================================================================
 
     def show_notification(self, notification_message):
-        notification = customtkinter.CTkToplevel(root)
+        notification = customtkinter.CTkToplevel(self.root)
         notification.title("Notification")
         notification.geometry("600x50+400+250")  # Both size and position
         notification.attributes('-topmost', True)  # Show on top of other windows
         # set icon image
         icon_path_notification = "icons\infobit.ico"
         if os.path.exists(icon_path_notification):
-            notification.iconbitmap(icon_path_notification)
+            # notification.iconbitmap(icon_path_notification)
+            notification.after(110, lambda: notification.iconbitmap(icon_path_notification))
 
         notification_message_font = ("Arial", 14)
 
