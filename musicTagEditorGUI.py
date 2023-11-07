@@ -386,17 +386,17 @@ class MusicMetadataEditor:
             album_art_data = None
 
             # Extract album art from MP3 using eyeD3
-            if audio.filename.endswith(".mp3"):
+            if audio.filename.lower().endswith(".mp3"):
                 audiofile = eyed3.load(audio.filename)
                 if audiofile.tag and audiofile.tag.images:
                     album_art_data = audiofile.tag.images[0].image_data
             # Extract album art from m4a using mutagen MP4
-            elif audio.filename.endswith(".m4a"):
+            elif audio.filename.lower().endswith(".m4a"):
                 audiofile = mutagen.mp4.MP4(audio.filename)
                 if 'covr' in audiofile:
                     album_art_data = audiofile['covr'][0]
             # Extract album art from FLAC using mutagen
-            elif audio.filename.endswith(".flac"):
+            elif audio.filename.lower().endswith(".flac"):
                 audiofile = mutagen.flac.FLAC(audio.filename)
                 if audiofile.pictures:
                     album_art_data = audiofile.pictures[0].data
@@ -555,7 +555,7 @@ class MusicMetadataEditor:
             # Populate the Treeview with music file information
             for root, dirs, files in os.walk(folder_path):
                 for file in files:
-                    if any(file.endswith("." + format) for format in self.supported_formats):
+                    if any(file.lower().endswith("." + format) for format in self.supported_formats):
                         file_path = os.path.join(root, file)
                         self.file_info = self.get_music_file_info(file_path)
                         self.total_music_counter += 1
@@ -643,12 +643,12 @@ class MusicMetadataEditor:
             #     album_art_data = None
 
             #     # Extract album art from MP3 using eyeD3
-            #     if audio.filename.endswith(".mp3"):
+            #     if audio.filename.lower().endswith(".mp3"):
             #         audiofile = eyed3.load(audio.filename)
             #         if audiofile.tag and audiofile.tag.images:
             #             album_art_data = audiofile.tag.images[0].image_data
             #     # Extract album art from FLAC using mutagen
-            #     elif audio.filename.endswith(".flac"):
+            #     elif audio.filename.lower().endswith(".flac"):
             #         audiofile = mutagen.flac.FLAC(audio.filename)
             #         if audiofile.pictures:
             #             album_art_data = audiofile.pictures[0].data
@@ -679,7 +679,13 @@ class MusicMetadataEditor:
 
             file_size = f"{os.path.getsize(file_path) / (1024 * 1024):.2f} MB"
             duration = f"{song.length / 60:.2f} sec"
-            bitrate = f"{song.bitrate} kbps"            
+            bitrate = f"{song.bitrate} kbps"  
+
+            try: 
+                year = song.tags.get("DATE", [""])[0] if "DATE" in song.tags else "" 
+            except: 
+                year = ""
+
             metadata = {
                 "Title": song.tags.get("TITLE", [""])[0] if "TITLE" in song.tags else "",
                 "Album": song.tags.get("ALBUM", [""])[0] if "ALBUM" in song.tags else "",
@@ -691,7 +697,7 @@ class MusicMetadataEditor:
                 "Total Tracks": total_tracks,
                 "Disc": disc_number,
                 "Total Discs": total_discs,
-                "Year": song.tags.get("DATE", [""])[0] if "DATE" in song.tags else "",
+                "Year": year,
                 "Comment": song.tags.get("COMMENT", [""])[0] if "COMMENT" in song.tags else "",
                 "Bitrate": bitrate,
                 "Bit-Depth": "use Tinytag",
@@ -751,6 +757,7 @@ class MusicMetadataEditor:
             else:
                 self.open_error_message("Error! No music file selected!!", "No file selected. \nPlease select a file to update.")
                 return
+
             if "Title" in metadata:
                 song.tags["TITLE"] = [metadata["Title"]]
             if "Album" in metadata:
@@ -849,7 +856,29 @@ class MusicMetadataEditor:
 
                 song.tags["DISCNUMBER"] = [disc]
             if "Year" in metadata:
-                song.tags["DATE"] = [metadata["Year"]]
+                year_date = self.editable_entries["Year"].get()
+                # song.tags["DATE"] = [metadata["Year"]]
+                if file_path.lower().endswith(".mp3"):
+                    # Check the length of the digit string
+                    if len(year_date) == 4:
+                        print("i am inside")
+                        # Year is in YYYY format
+                        song.tags["DATE"] = [year_date]
+                    else:
+                        # Year doesn't match either format
+                        self.open_error_message("Error! Invalid Year!!", "Please enter valid 'Year' data i.e., YYYY for 'mp3', and\n YYYY-MM-DD or YYYY-MM or YYYY for other file types.")
+                else:
+                    # Check the length of the digit string
+                    if len(year_date) == 4:
+                        # Year is in YYYY format
+                        song.tags["DATE"] = [year_date]
+                    elif (len(year_date) == 7 and year_date[4] == "-" and year_date[5:].isdigit()) or (len(year_date) == 10 and year_date[4] == "-" and year_date[7] == "-" and year_date[5:7].isdigit() and year_date[8:].isdigit()):
+                        # Year is in YYYY-MM format or YYYY-MM-DD format
+                        song.tags["DATE"] = [year_date]
+                    else:
+                        # Year doesn't match either format
+                        self.open_error_message("Error! Invalid Year!!", "Please enter valid 'Year' data i.e., YYYY for 'mp3', and\n YYYY-MM-DD or YYYY-MM or YYYY for other file types.")
+
             if "Comment" in metadata:
                 song.tags["COMMENT"] = [metadata["Comment"]]
 
@@ -919,13 +948,13 @@ class MusicMetadataEditor:
 
             if self.album_art_data:
                 # Update album art in MP3 using eyeD3
-                if audio.filename.endswith(".mp3"):
+                if audio.filename.lower().endswith(".mp3"):
                     audiofile = eyed3.load(audio.filename)
                     audiofile.tag.images[0].image_data = self.album_art_data
                     audiofile.tag.save()
 
                 # Update album art in m4a using mutagen MP4
-                elif audio.filename.endswith(".m4a"):
+                elif audio.filename.lower().endswith(".m4a"):
                     audiofile = mutagen.mp4.MP4(audio.filename)
                     if 'covr' in audiofile:
                         # Remove existing cover art (if any)
@@ -936,7 +965,7 @@ class MusicMetadataEditor:
                     audiofile.save()
 
                 # Update album art in FLAC using mutagen
-                elif audio.filename.endswith(".flac"):
+                elif audio.filename.lower().endswith(".flac"):
                     audiofile = mutagen.flac.FLAC(audio.filename)
                     audiofile.pictures[0].data = self.album_art_data
                     audiofile.save()
@@ -1235,7 +1264,7 @@ class MusicMetadataEditor:
             for file in files:
                 if file:
                     no_file_counter += 1
-                if file.endswith(('.flac', '.wav', '.mp3', '.WAV', '.Flac', '.MP3', '.FLAC', '.aif', '.m4a')):
+                if file.lower().endswith(('.flac', '.wav', '.mp3', '.WAV', '.Flac', '.MP3', '.FLAC', '.aif', '.m4a')):
                     music_files.append(os.path.join(root, file))
 
 
@@ -1598,7 +1627,7 @@ class MusicMetadataEditor:
 
         for root, dirs, files in os.walk(source_folder):
             for file in files:
-                if file.endswith(('.flac', '.wav', '.mp3', '.WAV', '.Flac', '.MP3', '.FLAC', '.aif', '.m4a')):
+                if file.lower().endswith(('.flac', '.wav', '.mp3', '.WAV', '.Flac', '.MP3', '.FLAC', '.aif', '.m4a')):
                     found_music = True
                     file_path = os.path.join(root, file)
 
