@@ -799,15 +799,14 @@ class MusicMetadataEditor:
             print("Previously selected file doesnot exists after the changes.")
 
 
-    def refresh_treeview_after_tag_update(self, audio):
+    def refresh_treeview_after_tag_update(self, audio, file_path):
         if self.selected_items_in_treeview:
             selected_individual_item = self.selected_items_in_treeview[0]
             # Clear the Treeview selected item for refreshing updates
             for item in self.tree.get_children():
                 if item == selected_individual_item:
                     item_index_of_selected_item = self.tree.index(item)
-                    treeview_selected_item_path = self.get_item_path_of_selected_item_treeview(self.tree, selected_individual_item)
-                    selected_individual_file_info = self.get_music_file_info(treeview_selected_item_path)
+                    selected_individual_file_info = self.get_music_file_info(file_path)
                     # Re-insert the updated item at the same position
                     # increment the index to cover 0 start i.e.item_index_of_selected_item + 1
                     self.tree.item(item, image=selected_individual_file_info[0], text=item_index_of_selected_item + 1, values=selected_individual_file_info[1:])
@@ -906,6 +905,9 @@ class MusicMetadataEditor:
             # Convert the timestamp to a formatted date
             formatted_date = datetime.fromtimestamp(modifiedDate).strftime("%Y/%m/%d %H:%M:%S")
 
+            filename_with_extension = os.path.basename(file_path)
+            filename_without_extension, file_extension = os.path.splitext(filename_with_extension)
+
             try: 
                 year = song.tags.get("DATE", [""])[0] if "DATE" in song.tags else "" 
             except Exception as e: 
@@ -932,6 +934,8 @@ class MusicMetadataEditor:
                 "Sample Rate": "use Tinytag",
                 "album_art": photo,
                 "modified_date": formatted_date,
+                "Filename": filename_without_extension,
+                "file_extension": file_extension,
             }
             return metadata
         except Exception as e:
@@ -1235,8 +1239,15 @@ class MusicMetadataEditor:
             
             self.album_art_data = None
 
+            if self.editable_entries["Filename"].get() != get_metadata_to_compare["Filename"]:
+                new_filename = self.editable_entries["Filename"].get() + get_metadata_to_compare["file_extension"]
+                self.value_updated_to_save = True
+                os.rename(file_path, os.path.join(os.path.dirname(file_path), new_filename))
+                file_path = os.path.join(os.path.dirname(file_path), new_filename)
+
+            audio = mutagen.File(file_path, easy=True)
             if audio is not None:
-                self.refresh_treeview_after_tag_update(audio)
+                self.refresh_treeview_after_tag_update(audio, file_path)
 
         except Exception as e:
             # Handle the exception, e.g., show an error message to the user
