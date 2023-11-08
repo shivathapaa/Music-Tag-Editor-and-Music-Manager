@@ -3,8 +3,6 @@ import io
 import re
 import shutil
 from datetime import datetime
-# for music player
-import pygame
 # tkinter and customtkinter for ui
 import customtkinter
 import tkinter as tk
@@ -52,11 +50,6 @@ class MusicMetadataEditor:
         self.sort_column = None  # Keep track of the currently sorted column
 
         self.total_music_counter = 0
-
-        pygame.init()  # Initialize pygame
-        self.music_playlist = []  # Store music file paths
-        self.current_index = 0  # Index of the currently playing music
-        self.music_paused = False # Track if music is playing or not
 
         # flags for frame visibility toggle
         self.tag_frame_visible = False
@@ -116,53 +109,20 @@ class MusicMetadataEditor:
         main_folder_selection_entry = customtkinter.CTkFrame(self.root)
         main_folder_selection_entry.grid(row=0, column=0, sticky='w', pady=10)
 
-        self.play_pause_next_prev_button_frame = customtkinter.CTkFrame(self.root)
-        self.play_pause_next_prev_button_frame.grid(row=0, column=1, sticky='we', pady=10)
-
         mm_ff_fd_frame_selection = customtkinter.CTkFrame(self.root)
-        mm_ff_fd_frame_selection.grid(row=0, column=2, sticky='e', pady=10, padx=5)
+        mm_ff_fd_frame_selection.grid(row=0, column=1, sticky='e', pady=10)
 
         # Create the "Select Folder" button
         select_folder_button = customtkinter.CTkButton(main_folder_selection_entry, text="Select Folder", command=self.select_folder)
         select_folder_button.grid(row=0, column=0, padx=10, pady=10)
 
         # Create a read-only text box to display the selected folder path
-        self.folder_path_display = customtkinter.CTkEntry(main_folder_selection_entry, state='readonly', width=300)
-        self.folder_path_display.grid(row=0, column=1, padx=(0, 10), pady=10, sticky='ns')
+        self.folder_path_display = customtkinter.CTkEntry(main_folder_selection_entry, state='readonly', width=350)
+        self.folder_path_display.grid(row=0, column=1, padx=(0, 10), pady=10, sticky='we')
 
-        # # create a label for displaying file_type
-        # self.music_file_type = customtkinter.CTkLabel(main_folder_selection_entry, text="")
-        # self.music_file_type.grid(row=0, column=2, sticky='w', padx=(10, 10), pady=10)
-
-        self.now_playing_label = customtkinter.CTkLabel(self.play_pause_next_prev_button_frame, text="")
-        # will configure in play_music()
-
-        previous_button_image = customtkinter.CTkImage(light_image=Image.open("icons/buttons/play_previous.png"), dark_image=Image.open("icons/buttons/play_previous.png"), size=(20, 20))
-        previous_button = customtkinter.CTkLabel(self.play_pause_next_prev_button_frame, text="")
-        previous_button.grid(row=0, column=1, padx=(10, 0), pady=10, sticky='e')
-        previous_button.configure(image=previous_button_image, text="")
-        # Bind the click event to the label
-        previous_button.bind("<Button-1>", lambda event: self.previous_music())
-
-        self.play_button_image = customtkinter.CTkImage(light_image=Image.open("icons/buttons/play.png"), dark_image=Image.open("icons/buttons/play.png"), size=(25, 25))
-        play_button = customtkinter.CTkLabel(self.play_pause_next_prev_button_frame, text="")
-        play_button.grid(row=0, column=2, padx=(10, 0), pady=10, sticky='e')
-        play_button.configure(image=self.play_button_image, text="")
-        # Bind the click event to the label
-        play_button.bind("<Button-1>", lambda event: self.play_music(self.event_binding_selection_treeview))
-        
-        self.pause_button_image = customtkinter.CTkImage(light_image=Image.open("icons/buttons/pause.png"), dark_image=Image.open("icons/buttons/pause.png"), size=(25, 25))
-        self.pause_button = customtkinter.CTkLabel(self.play_pause_next_prev_button_frame)
-        # self.pause_button configured from pause_music()
-        # Bind the click event to the label
-        self.pause_button.bind("<Button-1>", lambda event: self.pause_music())
-        
-        next_button_image = customtkinter.CTkImage(light_image=Image.open("icons/buttons/play_next.png"), dark_image=Image.open("icons/buttons/play_next.png"), size=(20, 20))
-        next_button = customtkinter.CTkLabel(self.play_pause_next_prev_button_frame, text="")
-        next_button.grid(row=0, column=3, padx=(10, 10), pady=10, sticky='e')
-        next_button.configure(image=next_button_image, text="")
-        # Bind the click event to the label
-        next_button.bind("<Button-1>", lambda event: self.next_music())
+        # create a label for displaying file_type
+        self.music_file_type = customtkinter.CTkLabel(main_folder_selection_entry, text="")
+        self.music_file_type.grid(row=0, column=2, sticky='w', padx=(10, 10), pady=10)
 
         # create a label for displaying number of total music files
         self.total_tracks_label = customtkinter.CTkLabel(mm_ff_fd_frame_selection, text="")
@@ -181,19 +141,16 @@ class MusicMetadataEditor:
         self.toggle_button_fd.grid(row=0, column=3, padx=(10, 10), pady=10, sticky='e')
 
         # Make the frames responsive (for horizontal only, (For vertical = change self.root row(0)))
-        main_folder_selection_entry.grid_columnconfigure((0, 1, 2), weight=1)
+        main_folder_selection_entry.grid_columnconfigure((0, 1), weight=1)
         main_folder_selection_entry.grid_rowconfigure(0, weight=1)
 
-        mm_ff_fd_frame_selection.grid_columnconfigure((0, 1, 2, 3), weight=1)
+        mm_ff_fd_frame_selection.grid_columnconfigure((0, 1, 2), weight=1)
         mm_ff_fd_frame_selection.grid_rowconfigure(0, weight=1)
-
-        self.play_pause_next_prev_button_frame.grid_columnconfigure((0, 1, 2, 3, 4), weight=1)
-        self.play_pause_next_prev_button_frame.grid_rowconfigure(0, weight=1)
 
         # Create a PanedWindow to hold the Treeview
         self.paned_window = ttk.Panedwindow(self.root, orient=tk.HORIZONTAL)
         # paned_window.minsize(width=100)
-        self.paned_window.grid(row=1, column=0, columnspan=3, sticky='nsew', padx=10, pady=(5, 15))
+        self.paned_window.grid(row=1, column=0, columnspan=2, sticky='nsew', padx=10, pady=(5, 15))
 
         bg_color = root._apply_appearance_mode(customtkinter.ThemeManager.theme["CTkFrame"]["fg_color"])
         text_color = root._apply_appearance_mode(customtkinter.ThemeManager.theme["CTkLabel"]["text_color"])
@@ -236,15 +193,11 @@ class MusicMetadataEditor:
         # reference event for updating and saving for the frame switch/toggle
         self.event_binding_selection_treeview = self.tree.bind("<<TreeviewSelect>>", self.on_treeview_select)
 
-        # Bind double-click event to Treeview items
-        self.tree.bind("<Double-1>", self.play_music)
-
         self.metadata_editor_window_frame()
         # self.music_manager_window_frame()
 
         # Configure grid column and row weights for resizing
-        self.root.grid_columnconfigure((0, 2), weight=1)
-        self.root.grid_columnconfigure(1, weight=2)
+        self.root.grid_columnconfigure((0, 1), weight=1)
         self.root.grid_rowconfigure(1, weight=1)
 
         # Add weights to the PanedWindow's components for resizing
@@ -363,144 +316,7 @@ class MusicMetadataEditor:
         # Ends the ui part
         # ---------------------------------------------------------------
 
-    def play_music(self, event):
-        self.music_playing = True
-        try:
-            selected_item = self.tree.selection()[0]
-            file_name = self.tree.item(selected_item, 'values')[0]
-            now_playing_title = self.tree.item(selected_item, 'values')[1]
-            if not now_playing_title:
-                filename_without_extension, file_extension = os.path.splitext(file_name)
-                now_playing_title = filename_without_extension
-
-            for root, dirs, files in os.walk(self.folder_path):
-                if file_name in files:
-                    file_path = os.path.join(root, file_name)
-                    # found the file, break out of the loop
-                    break
-
-            # Find the index of the selected music in the playlist
-            self.current_index = self.music_playlist.index(file_path)
-
-            if file_name.lower().endswith("m4a"):
-                print("M4A file playback is not supported till date.")
-                notification_message = f"{file_name} cannot be played.\nPlayback of 'M4A' file is not supported till date."
-                self.show_notification(notification_message)
-            else:
-                # configure pause button
-                self.pause_button.grid(row=0, column=2, padx=(10, 0), pady=10, sticky='e')
-                self.pause_button.configure(image=self.pause_button_image, text="")
-
-                self.now_playing_label.grid(row=0, column=0, padx=(10, 0), pady=10, sticky='w')
-                title_to_show = f"Now playing:\n{now_playing_title}"
-                self.now_playing_label.configure(text=title_to_show)
-
-                # Load and play the selected music
-                if not self.music_paused:
-                    pygame.mixer.music.load(self.music_playlist[self.current_index])
-                    pygame.mixer.music.play()
-                    # Queue all remaining songs in the playlist
-                    for i in range(self.current_index + 1, len(self.music_playlist)-1):
-                        if not self.music_playlist[i].lower().endswith("m4a"):
-                            pygame.mixer.music.queue(self.music_playlist[i])
-                else:
-                    pygame.mixer.music.unpause()
-                    self.music_paused = False
-        except Exception as e:
-            print(f"Exception: Some error occured in play_music(). {str(e)}")
-            notification_message = "Some error occured. Playback of 'M4A' file is not supported till date."
-            self.show_notification(notification_message)
-            
-
-    def get_fileName_and_title_for_player(self, file_path):
-        extract_metadata = self.get_metadata(file_path)
-        extract_title =  extract_metadata['Title']
-        if extract_title:
-            return extract_title
-        else:
-            filename_with_extension = os.path.basename(file_path)
-            filename_without_extension, file_extension = os.path.splitext(filename_with_extension)
-            return filename_without_extension
-
-    def pause_music(self):
-        if not self.music_paused:
-            self.pause_button.grid(row=0, column=2, padx=(10, 0), pady=10, sticky='e')
-            self.pause_button.configure(image=self.play_button_image, text="")
-            pygame.mixer.music.pause()
-            self.music_paused = True
-        else:
-            self.pause_button.grid(row=0, column=2, padx=(10, 0), pady=10, sticky='e')
-            self.pause_button.configure(image=self.pause_button_image, text="")
-            pygame.mixer.music.unpause()
-            self.music_paused = False
-
-    def next_music(self):
-        # Play the next music in the playlist
-        try:
-            if self.current_index + 1 < len(self.music_playlist):
-                self.current_index += 1
-
-                get_fileName_or_title = self.get_fileName_and_title_for_player(self.music_playlist[self.current_index])
-                if not self.music_playlist[self.current_index].lower().endswith("m4a"):
-                    pygame.mixer.music.load(self.music_playlist[self.current_index])
-                    pygame.mixer.music.play()
-
-                    # update now playing label
-                    self.now_playing_label.grid(row=0, column=0, padx=(10, 0), pady=10, sticky='w')
-                    self.now_playing_label.configure(text=f"Now playing:\n{get_fileName_or_title}")
-                else:
-                    print("From next_music(): M4A file playback is not supported till date.")
-                    notification_message = f"'M4A': {get_fileName_or_title} cannot be played.\nSkipped!"
-                    self.show_notification(notification_message)
-
-                # Queue all remaining songs in the playlist
-                for i in range(self.current_index + 1, len(self.music_playlist)):
-                    if not self.music_playlist[i].lower().endswith("m4a"):
-                        pygame.mixer.music.queue(self.music_playlist[i])
-            else:
-                print("From next_music(): Resort or play any other file again!")
-                notification_message = f"Resort or play any other file again!"
-                self.show_notification(notification_message)
-        except Exception as e:
-            print(f"Exception: Error in next_music(). {str(e)}")
-            notification_message = "Some error occured. Playback of 'M4A' file is not supported till date."
-            self.show_notification(notification_message)
-
-    def previous_music(self):
-        # Play the previous music in the playlist
-        try:
-            if self.current_index - 1 >= 0:
-                self.current_index -= 1
-
-                get_fileName_or_title = self.get_fileName_and_title_for_player(self.music_playlist[self.current_index])
-                if not self.music_playlist[self.current_index].lower().endswith("m4a"):
-                    pygame.mixer.music.load(self.music_playlist[self.current_index])
-                    pygame.mixer.music.play()
-
-                    # update now playing label
-                    self.now_playing_label.grid(row=0, column=0, padx=(10, 0), pady=10, sticky='w')
-                    self.now_playing_label.configure(text=f"Now playing:\n{get_fileName_or_title}")
-                else:
-                    print("From previous_music(): M4A file playback is not supported till date.")
-                    notification_message = f"'M4A': {get_fileName_or_title} cannot be played.\nSkipped!"
-                    self.show_notification(notification_message)
-
-                # Queue all remaining songs in the playlist
-                for i in range(self.current_index + 1, len(self.music_playlist)):
-                    if not self.music_playlist[i].lower().endswith("m4a"):
-                        pygame.mixer.music.queue(self.music_playlist[i])
-            else:
-                print("From previous_music(): Resort or play any other file again!")
-                notification_message = f"Resort or play any other file again!"
-                self.show_notification(notification_message)
-        except Exception as e:
-            print(f"Exception: Error in previous_music(). {str(e)}")
-            notification_message = "Some error occured. Playback of 'M4A' file is not supported till date."
-            self.show_notification(notification_message)
-
     def sort_treeview(self, col):
-        self.music_playlist = []
-
         # Exclude "sn" column from sorting
         if col == 0:
             return
@@ -520,15 +336,6 @@ class MusicMetadataEditor:
 
         for index, (val, item) in enumerate(data):
             self.tree.move(item, '', index)
-
-        for index, (val, item) in enumerate(data):
-            file_name = self.tree.item(item, 'values')[0]
-            for root, dirs, files in os.walk(self.folder_path):
-                if file_name in files:
-                    file_path = os.path.join(root, file_name)
-                    # found the file, add to the list
-                    # Update the original order list based on the sorted order
-                    self.music_playlist.append(file_path)
 
         # Update the column header arrow indicator (optional)
         self.update_column_indicator(col, reverse)
@@ -613,118 +420,120 @@ class MusicMetadataEditor:
                 self.album_art_label.image = None
 
     def on_treeview_select(self, event):
-        file_path = None
-        # Get the selected item from the Treeview
-        selected_item = self.tree.selection()
-        # store selected_item as global variable for refreshing it after tag update
-        self.selected_items_in_treeview = selected_item
-        self.add_trk_disc_total = False
-        self.add_trk_disc_total_mp3 = False
+        try:
+            file_path = None
+            # Get the selected item from the Treeview
+            selected_item = self.tree.selection()
+            # store selected_item as global variable for refreshing it after tag update
+            self.selected_items_in_treeview = selected_item
+            self.add_trk_disc_total = False
+            self.add_trk_disc_total_mp3 = False
 
-        for entry_widget in self.editable_entries.values():
-            entry_widget.configure(state='normal')
+            for entry_widget in self.editable_entries.values():
+                entry_widget.configure(state='normal')
 
-        if selected_item:
-            # self.editable_flag = not self.editable_flag
+            if selected_item:
+                # self.editable_flag = not self.editable_flag
 
-            file_name = self.tree.item(selected_item, 'values')[0]
-            self.file_name_for_check_after_ff_fd_mm = file_name
-            for root, dirs, files in os.walk(self.folder_path):
-                if file_name in files:
-                    file_path = os.path.join(root, file_name)
-                    # found the file, break out of the loop
-                    break
-            else:
-                print(f"File '{file_name}' not found in the directory tree.")
-            
-            if file_path:
-                try:
-                    audio = mutagen.File(file_path, easy=True)
-                except Exception as e:
-                    print(f"An error occurred: {e}")
-                    audio = None
-                    self.corrupted_file_found =  True
-                    notification_message = "This file is corrupted or cannot be accessed for updating metadata."
-                    self.show_notification(notification_message)
-
-                extract_metadata = self.get_metadata(file_path)
-            else:
-                self.open_alert_message("Alert! Refresh/Reselect folder path!!", "It looks like you have used other functionalities, please re-select the folder path to refresh the path changes.")
-
-            update_entries = ["Title", "Album", "Album Artist", "Artist", "Genre", "Composer", "Comment", "Track", "Disc", "Total Tracks", "Year", "Total Discs"]
-
-            if audio is not None:
-                self.insert_albumart_in_main_ui(audio)
-
-                # Update metadata editor entries with the selected music file's information
-                for key, entry_widget in self.editable_entries.items():
-                    if key in self.metadata_key_mapping and key in extract_metadata and key in update_entries:
-                        entry_widget.delete(0, 'end')
-                        entry_widget.insert(0, extract_metadata[key])
-                    elif key == "Duration":
-                        entry_widget.configure(text=extract_metadata[key])
-                    elif key == "Filename":
-                        entry_widget.delete(0, 'end')
-                        entry_widget.insert(0, os.path.splitext(file_name)[0])
-                        # update the music file type label in the row 0
-                        # self.music_file_type.configure(text=f"Type: {file_name.split('.')[-1].lower()}")
-                    elif key == "Bitrate":
-                        entry_widget.configure(text=extract_metadata[key])
-                    elif key == "Bit-Depth":
-                        try:
-                            # entry_widget.configure(text=extract_metadata[key])
-                            entry_widget.configure(text=audio.info.bits_per_sample)
-                        except Exception as e:
-                            print(f"An error occurred: {e}")
-                            entry_widget.configure(text="")
-                            # show this notification only once to the user
-                            if self.already_showed_bitdepth_notification:
-                                pass
-                            else:
-                                self.already_showed_bitdepth_notification = True
-                                notification_message = "Couldn't extract Bit-Depth of file type: 'mp3'."
-                                self.show_notification(notification_message)
-                            # print("My warning:-> Couldn't extract Bit-Depth.")
-                    elif key == "Sample Rate":
-                        # entry_widget.configure(text=f"{extract_metadata[key]} kHz")
-                        entry_widget.configure(text=f"{audio.info.sample_rate / 1000:.1f} kHz")
-                    elif key == "Filesize":
-                        entry_widget.configure(text=f"{os.path.getsize(file_path) / (1024 * 1024):.2f} MB")
-                    elif key in audio:
-                        if isinstance(entry_widget, customtkinter.CTkEntry):
-                            entry_widget.delete(0, 'end')
-                            entry_widget.insert(0, audio[key][0])
-                    elif key in extract_metadata:
-                        if isinstance(entry_widget, customtkinter.CTkEntry):
-                            entry_widget.delete(0, 'end')
-                            entry_widget.insert(0, audio[key][0])
-                    else:
-                        if isinstance(entry_widget, customtkinter.CTkEntry):
-                            entry_widget.delete(0, 'end')
-
-                for label, entry_widget in self.editable_entries.items():
-                    if label in self.complete_editable_labels:
-                        entry_widget.configure(state='readonly')
-
-                self.edit_button.configure(text="Edit tags")
-
-            else:
-                # Reset metadata editor entries and clear the album art label
-                for entry_widget in self.editable_entries.values():
+                file_name = self.tree.item(selected_item, 'values')[0]
+                self.file_name_for_check_after_ff_fd_mm = file_name
+                for root, dirs, files in os.walk(self.folder_path):
+                    if file_name in files:
+                        file_path = os.path.join(root, file_name)
+                        # found the file, break out of the loop
+                        break
+                else:
+                    print(f"File '{file_name}' not found in the directory tree.")
+                
+                if file_path:
                     try:
-                        entry_widget.delete(0, 'end')
+                        audio = mutagen.File(file_path, easy=True)
                     except Exception as e:
                         print(f"An error occurred: {e}")
-                        self.corrupt_file_print_once_only_message = True
-                        
-                if self.corrupt_file_print_once_only_message:
-                    print("My AttributeError: 'CTkLabel' object has no attribute 'delete'.")
+                        audio = None
+                        self.corrupted_file_found =  True
+                        notification_message = f"{file_path}\nThis file is corrupted or cannot be accessed for updating metadata."
+                        self.show_notification(notification_message)
 
-                self.album_art_label.configure(image="")
-                self.album_art_label.image = None
+                    extract_metadata = self.get_metadata(file_path)
+                else:
+                    self.open_alert_message("Alert! Refresh/Reselect folder path!!", "It looks like you have used other functionalities, please re-select the folder path to refresh the path changes.")
 
-                self.corrupt_file_print_once_only_message = False
+                update_entries = ["Title", "Album", "Album Artist", "Artist", "Genre", "Composer", "Comment", "Track", "Disc", "Total Tracks", "Year", "Total Discs"]
 
+                if audio is not None:
+                    self.insert_albumart_in_main_ui(audio)
+
+                    # Update metadata editor entries with the selected music file's information
+                    for key, entry_widget in self.editable_entries.items():
+                        if key in self.metadata_key_mapping and key in extract_metadata and key in update_entries:
+                            entry_widget.delete(0, 'end')
+                            entry_widget.insert(0, extract_metadata[key])
+                        elif key == "Duration":
+                            entry_widget.configure(text=extract_metadata[key])
+                        elif key == "Filename":
+                            entry_widget.delete(0, 'end')
+                            entry_widget.insert(0, os.path.splitext(file_name)[0])
+                            # update the music file type label in the row 0
+                            self.music_file_type.configure(text=f"Type: {file_name.split('.')[-1].lower()}")
+                        elif key == "Bitrate":
+                            entry_widget.configure(text=extract_metadata[key])
+                        elif key == "Bit-Depth":
+                            try:
+                                # entry_widget.configure(text=extract_metadata[key])
+                                entry_widget.configure(text=audio.info.bits_per_sample)
+                            except Exception as e:
+                                print(f"An error occurred: {e}")
+                                entry_widget.configure(text="")
+                                # show this notification only once to the user
+                                if self.already_showed_bitdepth_notification:
+                                    pass
+                                else:
+                                    self.already_showed_bitdepth_notification = True
+                                    notification_message = "Couldn't extract Bit-Depth of file type: 'mp3'."
+                                    self.show_notification(notification_message)
+                                # print("My warning:-> Couldn't extract Bit-Depth.")
+                        elif key == "Sample Rate":
+                            # entry_widget.configure(text=f"{extract_metadata[key]} kHz")
+                            entry_widget.configure(text=f"{audio.info.sample_rate / 1000:.1f} kHz")
+                        elif key == "Filesize":
+                            entry_widget.configure(text=f"{os.path.getsize(file_path) / (1024 * 1024):.2f} MB")
+                        elif key in audio:
+                            if isinstance(entry_widget, customtkinter.CTkEntry):
+                                entry_widget.delete(0, 'end')
+                                entry_widget.insert(0, audio[key][0])
+                        elif key in extract_metadata:
+                            if isinstance(entry_widget, customtkinter.CTkEntry):
+                                entry_widget.delete(0, 'end')
+                                entry_widget.insert(0, audio[key][0])
+                        else:
+                            if isinstance(entry_widget, customtkinter.CTkEntry):
+                                entry_widget.delete(0, 'end')
+
+                    for label, entry_widget in self.editable_entries.items():
+                        if label in self.complete_editable_labels:
+                            entry_widget.configure(state='readonly')
+
+                    self.edit_button.configure(text="Edit tags")
+
+                else:
+                    # Reset metadata editor entries and clear the album art label
+                    for entry_widget in self.editable_entries.values():
+                        try:
+                            entry_widget.delete(0, 'end')
+                        except Exception as e:
+                            print(f"An error occurred: {e}")
+                            self.corrupt_file_print_once_only_message = True
+                            
+                    if self.corrupt_file_print_once_only_message:
+                        print("My AttributeError: 'CTkLabel' object has no attribute 'delete'.")
+
+                    self.album_art_label.configure(image="")
+                    self.album_art_label.image = None
+
+                    self.corrupt_file_print_once_only_message = False
+        except Exception as e:
+            print(f"An error occurred in on_treeview_select(): {e}")
 
     def select_folder(self):
         self.total_music_counter = 0
@@ -759,10 +568,9 @@ class MusicMetadataEditor:
                         self.total_music_counter += 1
                         # Insert the item with a image, index/serial number, and values
                         item = self.tree.insert("", "end", image=self.file_info[0], text=self.total_music_counter, values=self.file_info[1:])
-                        self.music_playlist.append(file_path)
 
             # Update total tracks label in row 0
-            self.total_tracks_label.configure(text=f"Total: {self.total_music_counter}")
+            self.total_tracks_label.configure(text=f"Total music: {self.total_music_counter}")
 
             if self.appearance_mode == "Light":
                 # For Light mode
@@ -1190,7 +998,7 @@ class MusicMetadataEditor:
                     print(f"An error occurred: {e}")
                     audio = None
                     self.corrupted_file_found = True
-                    notification_message = "This file is corrupted or cannot be accessed for updating metadata."
+                    notification_message =  f"{file_path}\nThis file is corrupted or cannot be accessed for updating metadata."
                     self.show_notification(notification_message)
             else:
                 self.open_error_message("Error! No music file selected!!", "No file selected. \nPlease select a file to update.")
