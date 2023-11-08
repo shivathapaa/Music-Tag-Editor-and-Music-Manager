@@ -2,6 +2,7 @@ import os
 import io
 import re
 import shutil
+from datetime import datetime
 # for music player
 import pygame
 # tkinter and customtkinter for ui
@@ -206,7 +207,7 @@ class MusicMetadataEditor:
         style.map('Treeview', background=[('selected', bg_color)], foreground=[('selected', selected_color)])
 
         # Create a Treeview widget to display music file information
-        self.tree = ttk.Treeview(self.paned_window, columns=("", "", "", "", "", "", ""))
+        self.tree = ttk.Treeview(self.paned_window, columns=("", "", "", "", "", "", "", "", ""))
         self.paned_window.add(self.tree, weight=4)
 
         # Add vertical scrollbar
@@ -220,9 +221,9 @@ class MusicMetadataEditor:
         tree_x_scrollbar.pack(side="bottom", fill="x")
 
         # Column headings for the Treeview
-        headings = ["SN", "File Name", "Title", "#", "Artist", "Album", "Album Artist", "Type"]
-        column_widths = [50, 180, 160, 30, 160, 160, 170, 70]
-        column_anchors = ['w', 'w', 'w', 'center', 'w', 'w', 'w', 'center']  # Column anchors for alignment
+        headings = ["SN", "File Name", "Title", "#", "Artist", "Album", "Album Artist", "Duration", "Type", "Modified"]
+        column_widths = [50, 180, 160, 30, 160, 160, 170, 65, 40, 160]
+        column_anchors = ['w', 'w', 'w', 'center', 'w', 'w', 'w', 'center', 'center', 'center']  # Column anchors for alignment
         # total_width = sum(column_widths)
         for i, heading in enumerate(headings):
             self.tree.heading(f"#{i}", text=heading, command=lambda col=i: self.sort_treeview(col))
@@ -405,7 +406,7 @@ class MusicMetadataEditor:
                 else:
                     pygame.mixer.music.unpause()
                     self.music_paused = False
-        except:
+        except Exception as e:
             print(f"Exception: Some error occured in play_music(). {str(e)}")
             notification_message = "Some error occured. Playback of 'M4A' file is not supported till date."
             self.show_notification(notification_message)
@@ -460,7 +461,7 @@ class MusicMetadataEditor:
                 print("From next_music(): Resort or play any other file again!")
                 notification_message = f"Resort or play any other file again!"
                 self.show_notification(notification_message)
-        except:
+        except Exception as e:
             print(f"Exception: Error in next_music(). {str(e)}")
             notification_message = "Some error occured. Playback of 'M4A' file is not supported till date."
             self.show_notification(notification_message)
@@ -492,7 +493,7 @@ class MusicMetadataEditor:
                 print("From previous_music(): Resort or play any other file again!")
                 notification_message = f"Resort or play any other file again!"
                 self.show_notification(notification_message)
-        except:
+        except Exception as e:
             print(f"Exception: Error in previous_music(). {str(e)}")
             notification_message = "Some error occured. Playback of 'M4A' file is not supported till date."
             self.show_notification(notification_message)
@@ -639,7 +640,8 @@ class MusicMetadataEditor:
             if file_path:
                 try:
                     audio = mutagen.File(file_path, easy=True)
-                except:
+                except Exception as e:
+                    print(f"An error occurred: {e}")
                     audio = None
                     self.corrupted_file_found =  True
                     notification_message = "This file is corrupted or cannot be accessed for updating metadata."
@@ -672,7 +674,8 @@ class MusicMetadataEditor:
                         try:
                             # entry_widget.configure(text=extract_metadata[key])
                             entry_widget.configure(text=audio.info.bits_per_sample)
-                        except:
+                        except Exception as e:
+                            print(f"An error occurred: {e}")
                             entry_widget.configure(text="")
                             # show this notification only once to the user
                             if self.already_showed_bitdepth_notification:
@@ -710,7 +713,8 @@ class MusicMetadataEditor:
                 for entry_widget in self.editable_entries.values():
                     try:
                         entry_widget.delete(0, 'end')
-                    except:
+                    except Exception as e:
+                        print(f"An error occurred: {e}")
                         self.corrupt_file_print_once_only_message = True
                         
                 if self.corrupt_file_print_once_only_message:
@@ -892,12 +896,20 @@ class MusicMetadataEditor:
             disc_number, total_discs = (song.tags.get("DISCNUMBER", [""])[0].split('/') if song.tags.get("DISCNUMBER") and '/' in song.tags.get("DISCNUMBER", [""])[0] else [song.tags.get("DISCNUMBER", [""])[0], ""]) if song.tags.get("DISCNUMBER") else ("", "")
 
             file_size = f"{os.path.getsize(file_path) / (1024 * 1024):.2f} MB"
-            duration = f"{song.length / 60:.2f} sec"
-            bitrate = f"{song.bitrate} kbps"  
+            duration_in_seconds = song.length
+            minutes = int(duration_in_seconds // 60)
+            seconds = int(duration_in_seconds % 60)
+            duration = f"{minutes:02}:{seconds:02}"
+            bitrate = f"{song.bitrate} kbps"
+
+            modifiedDate = os.path.getmtime(file_path)
+            # Convert the timestamp to a formatted date
+            formatted_date = datetime.fromtimestamp(modifiedDate).strftime("%Y/%m/%d %H:%M:%S")
 
             try: 
                 year = song.tags.get("DATE", [""])[0] if "DATE" in song.tags else "" 
-            except: 
+            except Exception as e: 
+                print(f"An error occurred: {e}")
                 year = ""
 
             metadata = {
@@ -919,6 +931,7 @@ class MusicMetadataEditor:
                 "Filesize": file_size,
                 "Sample Rate": "use Tinytag",
                 "album_art": photo,
+                "modified_date": formatted_date,
             }
             return metadata
         except Exception as e:
@@ -944,8 +957,10 @@ class MusicMetadataEditor:
         album = extract_metadata.get('Album')
         album_artist = extract_metadata.get('Album Artist')
         album_art = extract_metadata.get('album_art')
+        modified_date = extract_metadata.get('modified_date')
+        duration = extract_metadata.get('Duration')
 
-        return (album_art, file_name, title, track_number, artist, album, album_artist, file_ext)
+        return (album_art, file_name, title, track_number, artist, album, album_artist, duration, file_ext, modified_date)
 
 
     def enable_editing(self):
@@ -1167,7 +1182,8 @@ class MusicMetadataEditor:
                 # Updating album art
                 try:
                     audio = mutagen.File(file_path, easy=True)
-                except:
+                except Exception as e:
+                    print(f"An error occurred: {e}")
                     audio = None
                     self.corrupted_file_found = True
                     notification_message = "This file is corrupted or cannot be accessed for updating metadata."
