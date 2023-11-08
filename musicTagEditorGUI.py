@@ -28,6 +28,11 @@ class MusicMetadataEditor:
         self.root.title("Music Metadata Editor")
         customtkinter.set_appearance_mode("system")
         customtkinter.set_default_color_theme("dark-blue")
+        # set icon image
+        main_window_icon_path_root = "icons\musicEditor.ico"
+        if os.path.exists(main_window_icon_path_root):
+            self.root.iconbitmap(main_window_icon_path_root)
+
         self.sort_order = {}  # Dictionary to store the sort order for each column
 
         # Get the current appearance mode.
@@ -93,6 +98,8 @@ class MusicMetadataEditor:
             "Sample Rate": "sample_rate",
             "Filesize": "filesize",
         }
+
+        self.open_info_message("Info! Tips from Developer!", "TIPS: You can sort list of files by clicking in the respective header.\nYou can adjust the window size (hover to the vertical separator) of the Tag Editor and Music List.")
 
         self.initialize_ui()
 
