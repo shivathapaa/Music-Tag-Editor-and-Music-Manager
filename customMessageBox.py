@@ -16,8 +16,8 @@ class CustomMessageBox:
         self.custom_messagebox_window.geometry(geometry_string)
 
         self.custom_messagebox_window.update_idletasks()
-        x = (self.custom_messagebox_window.winfo_screenwidth() // 2) - (self.custom_messagebox_window.winfo_width() // 2)
-        y = (self.custom_messagebox_window.winfo_screenheight() // 2) - (self.custom_messagebox_window.winfo_height() // 2)
+        x = ((self.custom_messagebox_window.winfo_screenwidth() / 2) - self.custom_messagebox_window.winfo_width())
+        y = ((self.custom_messagebox_window.winfo_screenheight() / 2) - self.custom_messagebox_window.winfo_height())
         self.custom_messagebox_window.geometry("+%d+%d" % (x, y))
         self.custom_messagebox_window.resizable(False, False)
 
