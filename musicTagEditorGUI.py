@@ -99,7 +99,8 @@ class MusicMetadataEditor:
             "Filesize": "filesize",
         }
 
-        self.open_info_message("Info! Tips from Developer!", "TIPS: You can sort list of files by clicking in the respective header.\nYou can adjust the window size (hover to the vertical separator) of the Tag Editor and Music List.")
+        # Schedule the TIPS open_info_message after 5 seconds
+        self.root.after(3000, lambda: self.open_info_message("Info! Tips from Developer!", "TIPS: You can sort list of files by clicking in the respective header.\nYou can adjust the window size (hover to the vertical separator) of the Tag Editor and Music List."))
 
         self.initialize_ui()
 
