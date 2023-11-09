@@ -100,7 +100,7 @@ class MusicMetadataEditor:
         }
 
         # Schedule the TIPS open_info_message after 5 seconds
-        self.root.after(3000, lambda: self.open_info_message("Info! Tips from Developer!", "TIPS: You can sort list of files by clicking in the respective header.\nYou can adjust the window size (hover to the vertical separator) of the Tag Editor and Music List."))
+        self.root.after(3000, lambda: self.open_info_message("Info! Tips from Developer!", "TIPS: You can sort list of files by clicking in the respective header.\nYou can adjust the window size (hover to the vertical separator) between the Tag Editor and Music List."))
 
         self.initialize_ui()
 
@@ -1135,6 +1135,7 @@ class MusicMetadataEditor:
             self.toggle_button_ff.configure(text="Tag Editor")
             self.frame_for_file_filter_by_extension()
             self.update_path_label_filter_files()
+            self.update_selected_extensions_label()
         elif self.flag_music_manager_frame:
             self.paned_window.remove(self.music_manager_frame)
             self.flag_music_manager_frame = False
@@ -1142,6 +1143,7 @@ class MusicMetadataEditor:
             self.toggle_button_ff.configure(text="Tag Editor")
             self.frame_for_file_filter_by_extension()
             self.update_path_label_filter_files()
+            self.update_selected_extensions_label()
         elif self.flag_filter_duplicates_frame_visible:
             self.paned_window.remove(self.frame_filter_duplicate)
             self.flag_filter_duplicates_frame_visible = False
@@ -1149,6 +1151,7 @@ class MusicMetadataEditor:
             self.toggle_button_ff.configure(text="Tag Editor")
             self.frame_for_file_filter_by_extension()
             self.update_path_label_filter_files()
+            self.update_selected_extensions_label()
         elif self.flag_filter_files_frame_visible:
             self.paned_window.remove(self.filter_files_frame_ff)
             self.flag_filter_files_frame_visible = False
@@ -2000,11 +2003,12 @@ class MusicMetadataEditor:
 
     def update_selected_extensions_label(self):
         selected_extensions = ", ".join(self.custom_extensions)
-        self.selected_extensions_label_ff.configure(text=f"Selected Extensions: {selected_extensions}", font=("Arial", 12))
+        if selected_extensions:
+            self.selected_extensions_label_ff.configure(text=f"Selected Extensions: {selected_extensions}", font=("Arial", 12))
 
     def delete_custom_extensions(self):
         self.custom_extensions = []  
-        self.update_selected_extensions_label() 
+        self.selected_extensions_label_ff.configure(text=f"Selected Extensions: ", font=("Arial", 12)) 
         self.feedback_text_ff.delete(1.0, "end")
         self.feedback_text_ff.insert("end", "All extensions have been deleted.\nYou can add new ones, if you'd like to filter more files.")
 
@@ -2153,7 +2157,7 @@ class MusicMetadataEditor:
         def close_notification():
             notification.destroy()
 
-        notification.after(2000, close_notification)  # Close the notification after some milliseconds
+        notification.after(3000, close_notification)  # Close the notification after some milliseconds
 
 
 if __name__ == "__main__":
