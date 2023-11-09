@@ -110,7 +110,7 @@ class MusicMetadataEditor:
         screen_height = self.root.winfo_screenheight()
         window_width = int(0.9 * screen_width)
         window_height = int(0.9 * screen_height)
-        self.root.geometry(f"{window_width}x{window_height}")
+        self.root.geometry(f"{window_width}x{window_height}+{screen_width/2}+{screen_height/2}")
 
         # Create a Frame to hold the buttons and folder path display
         main_folder_selection_entry = customtkinter.CTkFrame(self.root)
@@ -1538,7 +1538,7 @@ class MusicMetadataEditor:
     # End of Music Manager
     # ===========================================================================================================
 
-    # Start of Filter Files
+    # Start of Filter Duplicats
 
     def filter_duplicates_window(self):
         self.flag_filter_duplicates_frame_visible = True
@@ -1591,7 +1591,7 @@ class MusicMetadataEditor:
         self.feedback_text_fd.configure(height=240, scrollbar_button_color="grey")
         row += 1
 
-        customtkinter.CTkButton(self.frame_filter_duplicate, text="Clear Message", command=self.clear_feedback).grid(row=row, sticky='e', padx=(10,10), pady=(0, 15))
+        customtkinter.CTkButton(self.frame_filter_duplicate, text="Clear Message", command=self.fd_clear_feedback).grid(row=row, sticky='e', padx=(10,10), pady=(0, 15))
         row += 1
 
         customtkinter.CTkLabel(self.frame_filter_duplicate, wraplength=500, justify="center", text="For more info visit:\nhttps://github.com/shivathapaa/GUI-for-Music-Manager\n", font=("Arial", 11)).grid(row=row, sticky='we', padx=(10,10), pady=(20, 5))
@@ -1603,7 +1603,10 @@ class MusicMetadataEditor:
         self.frame_filter_duplicate.update_idletasks() 
 
         for row_index in range(9):
-            self.frame_filter_duplicate.grid_rowconfigure(row_index, weight=1)
+            if row_index == 3 or row_index == 4:
+                self.frame_filter_duplicate.grid_rowconfigure(row_index, weight=0)
+            else:
+                self.frame_filter_duplicate.grid_rowconfigure(row_index, weight=1)
         self.frame_filter_duplicate.grid_columnconfigure(0, weight=1)  # Make the second column expand horizontally
         
 
@@ -1660,7 +1663,7 @@ class MusicMetadataEditor:
         top.destroy()
         return folder
 
-    def clear_feedback(self):
+    def fd_clear_feedback(self):
         self.feedback_text_fd.delete(1.0, "end")
 
     def filter_duplicates(self):
@@ -1913,7 +1916,7 @@ class MusicMetadataEditor:
         self.feedback_text_ff.configure(height=200, scrollbar_button_color="grey")
         row += 1
  
-        self.clear_feedback_button_ff = customtkinter.CTkButton(self.filter_files_frame_ff, text="Clear Message", command=self.clear_feedback)
+        self.clear_feedback_button_ff = customtkinter.CTkButton(self.filter_files_frame_ff, text="Clear Message", command=self.ff_clear_feedback)
         self.clear_feedback_button_ff.grid(row=row, sticky='e', padx=10, pady=(0, 5))
         row += 1
         
@@ -2105,7 +2108,7 @@ class MusicMetadataEditor:
         self.refresh_after_ff_fd_mm()
 
 
-    def clear_feedback(self):
+    def ff_clear_feedback(self):
         self.feedback_text_ff.delete(1.0, "end")
 
 
@@ -2115,7 +2118,21 @@ class MusicMetadataEditor:
     def show_notification(self, notification_message):
         notification = customtkinter.CTkToplevel(self.root)
         notification.title("Notification")
-        notification.geometry("600x50+400+250")  # Both size and position
+        # Set the size of the messagebox window
+        window_width = 600
+        window_height = 50
+        geometry_string = f"{window_width}x{window_height}"
+
+        # Calculate the center position based on root window dimensions
+        root_width = self.root.winfo_width()
+        root_height = self.root.winfo_height()
+        x_position = (root_width - window_width) // 2
+        y_position = (root_height - window_height) // 2
+
+        # Set the geometry string to center the window within the root window
+        geometry_string = f"{window_width}x{window_height}+{x_position}+{y_position}"
+        notification.geometry(geometry_string)
+        
         notification.attributes('-topmost', True)  # Show on top of other windows
         # set icon image
         icon_path_notification = "icons\infobit.ico"
