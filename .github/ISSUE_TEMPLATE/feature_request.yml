@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest an idea or an improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: Describe the task or the problem, rather than a particular solution.
+      placeholder: "When I tag a new album I always have to…"
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: How could the app help?
+      description: Your idea for how it could work, if you have one.
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else?
+      description: Other apps that do this well, screenshots, or examples.

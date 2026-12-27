@@ -1,0 +1,67 @@
+name: Bug report
+description: Something does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a problem. Please search the
+        [existing issues](https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager/issues)
+        first; someone may have reported it already.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+      placeholder: |
+        1. Selected three FLAC files
+        2. Changed the album and clicked Save
+        3. Expected the album to change in all three, but…
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Shown in Help ▸ About Music Tag Editor (on a Mac, Music Tag Editor ▸ About).
+      placeholder: "2.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: System
+      options:
+        - Windows
+        - macOS (Apple silicon)
+        - macOS (Intel)
+        - Linux (AppImage)
+        - Linux (.deb)
+        - Linux (.tar.gz)
+        - Running from source
+    validations:
+      required: true
+  - type: input
+    id: os-version
+    attributes:
+      label: System version
+      placeholder: "Windows 11 24H2, macOS 15.5, Ubuntu 24.04…"
+  - type: input
+    id: formats
+    attributes:
+      label: File formats involved
+      description: If the problem only happens with some files, which formats are they?
+      placeholder: "MP3 (ID3v2.4), M4A, FLAC…"
+  - type: textarea
+    id: details
+    attributes:
+      label: Error details or log
+      description: |
+        If an error window appeared, click **Copy Details** and paste them here. The log is in
+        Help ▸ Open Log Folder. Please remove anything private first.
+      render: text
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: If they help explain the problem, drag them in here.

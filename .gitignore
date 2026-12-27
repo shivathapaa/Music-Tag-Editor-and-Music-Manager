@@ -25,3 +25,8 @@ desktop.ini
 .idea/
 .vscode/
 *.swp
+
+# Local-only project docs, never committed
+/AGENTS.md
+/CLAUDE.md
+/docs/

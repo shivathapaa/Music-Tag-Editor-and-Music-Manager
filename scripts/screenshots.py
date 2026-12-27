@@ -5,8 +5,9 @@
 The README shows main-window, main-window-dark, batch-edit and duplicates: copy them from the
 output folder into .github/readme/images.
 
-``--native`` renders with the real platform style (a window appears briefly); the default
-uses the offscreen platform, which is handy on CI and for quick visual checks.
+``--native`` renders with the real platform style and icons (the windows are drawn without
+appearing on screen); the default uses the offscreen platform, which is handy on CI and for
+quick visual checks.
 """
 
 from __future__ import annotations
@@ -77,6 +78,52 @@ ALBUMS = [
 COMPILATION_ARTISTS = ["Coral Dreams", "Lumen", "The Saturdays Club", "Ivy Vale"]
 FORMATS = ["flac", "mp3", "m4a", "ogg"]
 
+# Copies that are found as duplicates show their bitrate and size, so they get real audio (quiet
+# noise) at a realistic bitrate; every other file is silence, which encodes to almost nothing.
+DUPLICATE_BITRATES = {
+    "Northern Lights/02 Paper Boats.flac": "",
+    "Inbox/Paper Boats.mp3": "320k",
+    "Small Hours/04 Velvet Room.mp3": "320k",
+    "Inbox/velvet room.m4a": "96k",
+    "Signal / Noise/01 Carrier Wave.m4a": "256k",
+    "Inbox/Carrier Wave.mp3": "128k",
+}
+FFMPEG = shutil.which("ffmpeg")
+
+
+def make_audio(path: Path, seconds: int, bitrate: str | None) -> None:
+    """Encode *seconds* of audio to *path*: noise at *bitrate* ("" = lossless), else silence.
+
+    Without ffmpeg, the one-second test fixture is copied instead.
+    """
+    import subprocess
+
+    ext = path.suffix.lstrip(".")
+    if FFMPEG is None:
+        shutil.copyfile(FIXTURES / f"silence.{ext}", path)
+        return
+    source = (
+        f"anoisesrc=color=pink:amplitude=0.05:seed={seconds}"
+        if bitrate is not None
+        else "anullsrc=r=44100:cl=stereo"
+    )
+    codec = {
+        "mp3": ["-c:a", "libmp3lame", *(["-b:a", bitrate] if bitrate else ["-q:a", "4"])],
+        "m4a": ["-c:a", "aac", "-b:a", bitrate or "128k"],
+        "ogg": ["-c:a", "libvorbis", "-q:a", "5"],
+        "flac": ["-c:a", "flac"],
+    }[ext]
+    command = [FFMPEG, "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", source]
+    command += ["-t", str(seconds), "-ac", "2", "-ar", "44100", *codec, str(path)]
+    subprocess.run(command, check=True)
+
+
+def song_length(name: str) -> int:
+    """A believable, repeatable length in seconds."""
+    if "Extended" in name:
+        return 412
+    return random.Random(name).randint(152, 318)
+
 
 def draw_cover(colors: tuple[tuple[int, int, int], tuple[int, int, int]], seed: int) -> bytes:
     from PySide6.QtCore import QPointF, Qt
@@ -127,8 +174,8 @@ def build_library(target: Path) -> Path:
         for number, title in enumerate(titles, start=1):
             ext = FORMATS[(index + number) % len(FORMATS)] if index == 4 else FORMATS[index % 4]
             path = folder / f"{number:02} {title}.{ext}"
-            source = FIXTURES / f"silence.{ext}"
-            shutil.copyfile(source, path)
+            key = f"{album}/{path.name}"
+            make_audio(path, song_length(title), DUPLICATE_BITRATES.get(key))
             track_artist = (
                 COMPILATION_ARTISTS[number - 1] if artist == "Various Artists" else artist
             )
@@ -159,7 +206,10 @@ def build_library(target: Path) -> Path:
         "Carrier Wave.mp3": {Field.TITLE: "Carrier Wave", Field.ARTIST: "Orbital Tides"},
     }
     for name, tags in messy.items():
-        shutil.copyfile(FIXTURES / f"silence{Path(name).suffix}", inbox / name)
+        # Duplicates last about as long as the album copy (Find Duplicates allows 3 s).
+        title = tags.get(Field.TITLE) or Path(name).stem
+        seconds = song_length(title.split(" (")[0].title()) + 1
+        make_audio(inbox / name, seconds, DUPLICATE_BITRATES.get(f"Inbox/{name}"))
         if tags:
             write_changes(str(inbox / name), tags)
     return library
@@ -180,6 +230,7 @@ def main() -> int:
     sys.path.insert(0, str(ROOT / "src"))
 
     from PySide6.QtCore import Qt, QTimer
+    from PySide6.QtGui import QImage, QPainter, QPalette
     from PySide6.QtWidgets import QApplication
 
     from music_tag_editor import APP_ID, APP_NAME
@@ -206,8 +257,15 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     suffix = "" if args.theme == "light" else "-dark"
 
+    def offscreen(widget: object) -> None:
+        """Lay out and paint, but never appear on screen (for --native)."""
+        widget.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)  # type: ignore[attr-defined]
+
     window = MainWindow(settings)
+    # macOS paints a unified toolbar itself, so a grab would leave it blank: let Qt paint it.
+    window.setUnifiedTitleAndToolBarOnMac(False)
     window.resize(1440, 860)
+    offscreen(window)
     window.show()
     window.library.open([str(library)])
 
@@ -226,9 +284,16 @@ def main() -> int:
 
     def shot(widget: object, name: str) -> None:
         wait(lambda: False, 0.4)
-        pixmap = widget.grab()  # type: ignore[attr-defined]
+        grabbed = widget.grab()  # type: ignore[attr-defined]
+        # Areas the platform paints itself come out transparent: put the window colour behind.
+        image = QImage(grabbed.size(), QImage.Format.Format_RGB32)
+        image.setDevicePixelRatio(grabbed.devicePixelRatio())
+        image.fill(widget.palette().color(QPalette.ColorRole.Window))  # type: ignore[attr-defined]
+        painter = QPainter(image)
+        painter.drawPixmap(0, 0, grabbed)
+        painter.end()
         path = out / f"{name}{suffix}.png"
-        pixmap.save(str(path))
+        image.save(str(path))
         print("wrote", path)
 
     wait(lambda: not window.library.is_scanning())
@@ -238,6 +303,11 @@ def main() -> int:
         [str(library / "The Paper Lanterns" / "Northern Lights" / "03 Northern Lights.flac")]
     )
     wait(lambda: window.editor.artwork._state.name == "SAME", 10)
+    # The player holds the selected track, paused part-way through (nothing is played).
+    current = window.view.current_track()
+    if current is not None:
+        window.player._load(current, 72_000)
+        wait(lambda: window.player._seek.value() > 0, 10)
     shot(window, "main-window")
 
     # 2. A whole album selected: batch editing.
@@ -259,6 +329,7 @@ def main() -> int:
     )
     dialog = RenameDialog(window, window)
     dialog.pattern.set_text("{track:02} - {first_artist} - {title}")
+    offscreen(dialog)
     dialog.show()
     wait(dialog.apply_button.isEnabled, 10)
     shot(dialog, "rename")
@@ -266,6 +337,7 @@ def main() -> int:
 
     # 5. Duplicates.
     duplicates = DuplicatesDialog(window, window)
+    offscreen(duplicates)
     duplicates.show()
     duplicates.search()
     wait(lambda: duplicates.tree.topLevelItemCount() > 0, 10)
