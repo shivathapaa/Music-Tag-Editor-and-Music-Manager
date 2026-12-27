@@ -51,6 +51,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       HAS_MACOS_SIGNING: ${{ secrets.MACOS_CERTIFICATE != '' }}
+      # Build with uv's own Python on every runner, never a preinstalled one: the macOS
+      # runners' Homebrew Python is built for the runner's macOS, newer than the app's minimum.
+      UV_PYTHON_PREFERENCE: only-managed
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
