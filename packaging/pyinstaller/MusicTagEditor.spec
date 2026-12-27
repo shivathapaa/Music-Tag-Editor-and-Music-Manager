@@ -11,7 +11,7 @@ import sysconfig
 from importlib.metadata import distribution
 from pathlib import Path
 
-from PyInstaller.depend.bindepend import get_imports
+from PyInstaller.depend.bindepend import get_imports, get_python_library_path
 
 ROOT = Path(SPECPATH).resolve().parents[1]
 SRC = ROOT / "src"
@@ -23,6 +23,11 @@ ICONS = ROOT / "packaging" / "icons"
 EXE_NAME = "MusicTagEditor"
 WINDOWS = sys.platform == "win32"
 MACOS = sys.platform == "darwin"
+
+# The Python library the bootloader loads: libpython3.X or python3X.dll, but plain "Python"
+# when PyInstaller runs on a macOS framework build (python.org, Homebrew).
+_python_library = get_python_library_path()
+PYTHON_LIBRARY = os.path.realpath(_python_library) if _python_library else None
 
 # Plugins the app never uses, matched against paths inside the bundle. Libraries that only
 # these plugins needed are left out too (see _prune below): the virtual-keyboard input plugin
@@ -147,7 +152,8 @@ def _name_key(name: str) -> str:
 
 
 def _is_root(entry: tuple[str, str, str]) -> bool:
-    """Binaries loaded by Python or Qt themselves (not as another library's dependency)."""
+    """Binaries loaded by the bootloader, Python or Qt themselves (not as another library's
+    dependency)."""
     dest = _dest(entry)
     name = dest.rsplit("/", 1)[-1].lower()
     return (
@@ -157,6 +163,7 @@ def _is_root(entry: tuple[str, str, str]) -> bool:
         or ".abi3." in name
         or ".cpython-" in name
         or name.startswith(("libpython", "python3"))
+        or (entry[2] == "BINARY" and os.path.realpath(entry[1]) == PYTHON_LIBRARY)
     )
 
 
