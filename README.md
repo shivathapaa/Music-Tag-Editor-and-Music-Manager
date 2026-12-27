@@ -136,7 +136,7 @@ This application consists of four different features:
 
 ## License
 
-This project is licensed under the CC BY-NC 4.0 License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the GNU General Public License v3.0 or later (GPL-3.0-or-later) - see the [LICENSE](LICENSE) file for details.
 
 ## Usage Instructions/Notes
 
