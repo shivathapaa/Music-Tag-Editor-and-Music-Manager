@@ -1,10 +1,27 @@
-# Ignore virtual environment directories
-venv/
-env/
-virtualenv/
-.venv/
-myenv/
-test.py
-backups
-
+# Python
 __pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Tool caches and reports
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Build output (scripts/build.py)
+/build/
+/dist/
+
+# OS and editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp

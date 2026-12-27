@@ -1,0 +1,143 @@
+[project]
+name = "music-tag-editor"
+dynamic = ["version"]
+description = "Fast, cross-platform music tag editor and library organizer."
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "Shiva Thapa" }]
+requires-python = ">=3.11"
+keywords = ["music", "tag-editor", "id3", "flac", "mp3", "metadata", "organizer", "duplicates"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: X11 Applications :: Qt",
+    "Environment :: MacOS X",
+    "Environment :: Win32 (MS Windows)",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Multimedia :: Sound/Audio",
+    "Topic :: Multimedia :: Sound/Audio :: Editors",
+]
+dependencies = [
+    "PySide6-Essentials>=6.8",  # QtCore/Gui/Widgets/Network/Svg
+    "PySide6-Addons>=6.8",      # QtMultimedia (+ bundled FFmpeg) for the preview player
+    "mediafile>=0.13",
+    "mutagen>=1.47",
+    "Send2Trash>=1.8",
+]
+
+[project.urls]
+Homepage = "https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager"
+Issues = "https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager/issues"
+Changelog = "https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager/blob/main/CHANGELOG.md"
+
+[project.gui-scripts]
+music-tag-editor = "music_tag_editor.app:main"
+
+[dependency-groups]
+dev = [
+    "mypy>=1.13",
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "pytest-qt>=4.4",
+    "ruff>=0.8",
+]
+build = [
+    "pillow>=11.0",
+    "pyinstaller>=6.11",
+]
+
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/music_tag_editor/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/music_tag_editor"]
+
+[tool.uv]
+default-groups = ["dev", "build"]
+
+# ---------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",  # pycodestyle
+    "F",       # pyflakes
+    "I",       # isort
+    "UP",      # pyupgrade
+    "B",       # bugbear
+    "SIM",     # simplify
+    "C4",      # comprehensions
+
+    "RUF",     # ruff-specific
+    "N",       # naming
+    "PL",      # pylint subset
+]
+ignore = [
+    "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR2004",  # complexity limits are noise here
+    "N802",    # Qt overrides use camelCase (dataChanged, keyPressEvent, ...)
+    "RUF001", "RUF002", "RUF003",  # intentional typographic characters in UI strings
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["PLC0415"]
+"scripts/**" = ["PLC0415"]
+# Qt is imported only after the command line is handled (fast --version, env set first).
+"src/music_tag_editor/app.py" = ["PLC0415"]
+"src/music_tag_editor/selftest.py" = ["PLC0415"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+# ---------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.11"
+files = ["src"]
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+no_implicit_optional = true
+check_untyped_defs = true
+disallow_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = "music_tag_editor.core.*"
+strict = true
+
+[[tool.mypy.overrides]]
+# The split PySide6-Essentials/Addons wheels ship .pyi stubs without a py.typed marker.
+module = ["PySide6", "PySide6.*", "shiboken6", "shiboken6.*"]
+follow_untyped_imports = true
+
+[[tool.mypy.overrides]]
+module = ["mediafile", "send2trash", "send2trash.*"]
+ignore_missing_imports = true
+
+# ---------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+qt_api = "pyside6"
+addopts = "-ra --strict-markers"
+markers = ["ui: tests that need a QApplication"]
+
+[tool.coverage.run]
+source = ["music_tag_editor"]
+branch = true
+
+[tool.coverage.report]
+skip_empty = true
+show_missing = true
