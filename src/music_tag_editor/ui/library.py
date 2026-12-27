@@ -16,6 +16,10 @@ from .workers import Task, TaskContext, TaskManager
 
 log = logging.getLogger(__name__)
 
+#: Most tracks added to the table at once: large (cached) libraries pour in a slice at a time,
+#: so the window stays responsive.
+FLUSH_LIMIT = 2000
+
 
 class Library(QObject):
     scan_started = Signal()
@@ -43,16 +47,19 @@ class Library(QObject):
         self.roots: list[str] = []
         self._scan: Task | None = None
         self._pending: list[Track] = []
+        # A finished scan whose last tracks are still being added (see _flush).
+        self._finishing: tuple[tuple[ScanStats, set[str]], list[str], bool] | None = None
         self._written_during_scan: set[str] = set()
         self._flush_timer = QTimer(self)
         self._flush_timer.setSingleShot(True)
         self._flush_timer.timeout.connect(self._flush)
+        # At most a few updates a second: summaries go over every track.
         self._contents_timer = QTimer(self)
         self._contents_timer.setSingleShot(True)
         self._contents_timer.setInterval(120)
         self._contents_timer.timeout.connect(self.contents_changed)
         for signal in (model.rowsInserted, model.rowsRemoved, model.modelReset, model.dataChanged):
-            signal.connect(self._contents_timer.start)
+            signal.connect(self._contents_changed_soon)
 
     # ------------------------------------------------------------------- roots
     def open(self, paths: Iterable[str]) -> None:
@@ -105,14 +112,20 @@ class Library(QObject):
     def missing_roots(self) -> list[str]:
         return [r for r in self.roots if not os.path.exists(r)]
 
+    def _contents_changed_soon(self, *_args: object) -> None:
+        if not self._contents_timer.isActive():
+            self._contents_timer.start(400 if self.is_scanning() else 120)
+
     # ------------------------------------------------------------------ scanning
     def is_scanning(self) -> bool:
-        return self._scan is not None
+        return self._scan is not None or self._finishing is not None
 
     def cancel_scan(self) -> None:
-        if self._scan is not None:
-            self._scan.cancel()
+        if self.is_scanning():
+            if self._scan is not None:
+                self._scan.cancel()
             self._scan = None  # late results from it are ignored (see _start_scan)
+            self._finishing = None
             self._flush_timer.stop()
             self._pending.clear()
             self.model.flush()
@@ -172,25 +185,37 @@ class Library(QObject):
             self._flush_timer.start(0 if not self.model.rowCount() else 120)
 
     def _flush(self) -> None:
-        if self._pending:
-            batch, self._pending = self._pending, []
+        batch, self._pending = self._pending[:FLUSH_LIMIT], self._pending[FLUSH_LIMIT:]
+        if self._written_during_scan:
+            batch = [t for t in batch if t.path not in self._written_during_scan]
+        if batch:
             self.model.add_tracks(batch)
+        if self._pending:
+            self._flush_timer.start(0)
+        elif self._finishing is not None:
+            finishing, self._finishing = self._finishing, None
+            self._finish_scan(*finishing)
 
     def _on_scan_done(
         self, result: tuple[ScanStats, set[str]], roots: list[str], full: bool
     ) -> None:
-        stats, seen = result
         self._scan = None
+        self._finishing = (result, roots, full)  # completed once the last tracks are shown
         self._flush_timer.stop()
         self._flush()
+
+    def _finish_scan(
+        self, result: tuple[ScanStats, set[str]], roots: list[str], full: bool
+    ) -> None:
+        stats, seen = result
         if full and not stats.cancelled:
             existing = [r for r in roots if os.path.exists(r)]
             gone = [
-                t.path
-                for t in self.model.all_tracks()
-                if t.path not in seen
-                and t.path not in self._written_during_scan
-                and is_under(t.path, existing)
+                path
+                for path in self.model.paths()
+                if path not in seen
+                and path not in self._written_during_scan
+                and is_under(path, existing)
             ]
             self.model.remove_paths(gone)
         self.model.flush()
@@ -200,14 +225,17 @@ class Library(QObject):
     def _on_scan_failed(self, message: str) -> None:
         log.error("Scanning failed: %s", message)
         self._scan = None
-        self._flush()
+        self._flush_timer.stop()
+        batch, self._pending = self._pending, []
+        if batch:
+            self.model.add_tracks(batch)
         self.model.flush()
         self.scan_finished.emit(None)
 
     # ------------------------------------------------------------- after writes
     def note_writing(self, paths: Iterable[str]) -> None:
         """Files about to be written: ignore stale versions from a running scan."""
-        if self._scan is not None:
+        if self.is_scanning():
             self._written_during_scan.update(paths)
 
     def apply_saved(

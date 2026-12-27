@@ -260,6 +260,9 @@ class LibraryModel(QAbstractTableModel):
         super().__init__(parent)
         self._all: dict[str, Track] = {}
         self._path_keys: dict[str, list[str | int]] = {}  # natural order when unsorted
+        # (primary, secondary) sort keys of the current sort column, by path: computing them is
+        # most of the cost of sorting, and scans re-sort often.
+        self._sort_keys: dict[str, tuple[Any, Any]] = {}
         self._rows: list[Track] = []
         self._row_index: dict[str, int] | None = None
         self._query = Query()
@@ -380,6 +383,7 @@ class LibraryModel(QAbstractTableModel):
         self.beginResetModel()
         self._all.clear()
         self._path_keys.clear()
+        self._sort_keys.clear()
         self._rows = []
         self._row_index = None
         self.endResetModel()
@@ -423,6 +427,7 @@ class LibraryModel(QAbstractTableModel):
             if track.path not in self._all:
                 continue
             self._all[track.path] = track
+            self._sort_keys.pop(track.path, None)
             row = self.row_of(track.path)
             if row is not None:
                 self._rows[row] = track
@@ -446,6 +451,7 @@ class LibraryModel(QAbstractTableModel):
             moved.invalidate()
             new_all[new_path] = moved
             self._path_keys.pop(path, None)
+            self._sort_keys.pop(path, None)
         self._all = new_all
         rows: list[int] = []
         for row, track in enumerate(self._rows):
@@ -465,6 +471,7 @@ class LibraryModel(QAbstractTableModel):
         for path in doomed:
             del self._all[path]
             self._path_keys.pop(path, None)
+            self._sort_keys.pop(path, None)
         rows = sorted((r for r in (self.row_of(p) for p in doomed) if r is not None), reverse=True)
         # Remove contiguous runs from the bottom up.
         i = 0
@@ -503,7 +510,10 @@ class LibraryModel(QAbstractTableModel):
 
     # ------------------------------------------------------------------ sorting
     def sort(self, column: int, order: Qt.SortOrder = Qt.SortOrder.AscendingOrder) -> None:
-        self._sort_column = column if 0 <= column < len(COLUMNS) else -1
+        column = column if 0 <= column < len(COLUMNS) else -1
+        if column != self._sort_column:
+            self._sort_keys.clear()
+        self._sort_column = column
         self._sort_order = order
         self._resort_timer.stop()
         self._resort()
@@ -523,9 +533,16 @@ class LibraryModel(QAbstractTableModel):
 
             return sorted(rows, key=path_key)
         column = COLUMNS[self._sort_column]
+        cached = self._sort_keys
+        for track in rows:
+            if track.path not in cached:
+                cached[track.path] = (column.sort_key(track), column.then(track))
         # Two stable passes: the secondary order stays ascending when the primary is reversed.
-        ordered = sorted(rows, key=column.then)
-        ordered.sort(key=column.sort_key, reverse=self._sort_order == Qt.SortOrder.DescendingOrder)
+        ordered = sorted(rows, key=lambda t: cached[t.path][1])
+        ordered.sort(
+            key=lambda t: cached[t.path][0],
+            reverse=self._sort_order == Qt.SortOrder.DescendingOrder,
+        )
         return ordered
 
     def _resort(self) -> None:

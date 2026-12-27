@@ -121,6 +121,31 @@ def test_opening_a_folder_reads_every_sub_folder(
     assert window.act_rename.isEnabled() and window.act_reload.isEnabled()
 
 
+def test_a_large_scan_is_shown_a_slice_at_a_time(
+    qtbot: QtBot,
+    window: MainWindow,
+    music: tuple[Path, dict[str, str]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Rows are added a few at a time; the library counts as loading until the last are in."""
+    from music_tag_editor.ui import library as library_module
+
+    monkeypatch.setattr(library_module, "FLUSH_LIMIT", 1)
+    root, _files = music
+    finished: list[int] = []
+    window.library.scan_finished.connect(lambda _stats: finished.append(window.model.rowCount()))
+    sizes: list[int] = []
+    window.model.rowsInserted.connect(lambda _parent, first, last: sizes.append(last - first + 1))
+
+    window.library.open([str(root)])
+    qtbot.waitUntil(lambda: bool(finished), timeout=10_000)
+
+    assert finished == [len(FILES)]  # every track was in the table when loading ended
+    assert set(sizes) == {1}
+    assert not window.library.is_scanning()
+    wait_idle(qtbot, window)
+
+
 def test_reload_picks_up_added_and_removed_files(
     qtbot: QtBot, window: MainWindow, loaded: dict[str, str], tmp_path: Path
 ) -> None:

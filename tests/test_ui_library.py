@@ -182,6 +182,29 @@ def test_re_read_tags_repaint_the_row_where_it_is(qtbot: QtBot) -> None:
         model.update_tracks([track("unknown.mp3", title="?")])
 
 
+def test_sorting_again_uses_new_tags_and_new_names(qtbot: QtBot) -> None:
+    """Sort keys are remembered between sorts, so changes must be noticed."""
+    model = LibraryModel()
+    model.add_tracks([track("a.mp3", title="Apple"), track("b.mp3", title="Banana")])
+    model.sort(COLUMN_INDEX["title"])
+    assert names(model) == ["a", "b"]
+
+    model.update_tracks([track("a.mp3", title="Zucchini")])
+    model.sort(COLUMN_INDEX["title"])
+    assert names(model) == ["b", "a"]
+
+    model.relocate([(p("b.mp3"), p("z.mp3"))], fresh=[track("z.mp3", title="Zebra")])
+    model.sort(COLUMN_INDEX["title"])
+    assert names(model) == ["z", "a"]  # Zebra < Zucchini
+    model.sort(COLUMN_INDEX["title"], DESCENDING)
+    assert names(model) == ["a", "z"]
+    assert [t.path for t in model.all_tracks()] == [p("a.mp3"), p("z.mp3")]
+
+    model.sort(COLUMN_INDEX["filename"])  # another column: keys are computed afresh
+    assert names(model) == ["a", "z"]
+    assert sorted(model.paths()) == [p("a.mp3"), p("z.mp3")]
+
+
 def test_values_for_completion_are_distinct_and_sorted(qtbot: QtBot) -> None:
     model = LibraryModel()
     model.add_tracks(

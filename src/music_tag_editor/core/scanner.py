@@ -119,7 +119,9 @@ class Scanner:
 
     def __init__(self, cache: TrackCache | None = None, max_workers: int | None = None) -> None:
         self.cache = cache
-        self.max_workers = max_workers or min(8, (os.cpu_count() or 4))
+        # Parsing tags is Python code that holds the GIL, so more readers do not read faster;
+        # a few still overlap the waiting for slow disks and network shares.
+        self.max_workers = max_workers or min(4, (os.cpu_count() or 4))
 
     def scan(
         self,
