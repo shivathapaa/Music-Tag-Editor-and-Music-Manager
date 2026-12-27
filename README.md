@@ -131,7 +131,8 @@ automatically, on every system.
 
 Music Tag Editor works offline. The only network request it makes is an optional check for a
 new version, at most once a day: it asks GitHub for the latest release of this repository and
-sends nothing about you or your music. Turn it off in **Settings**.
+sends nothing about you or your music. Turn it off in **Settings**. The audio player opens
+files on your computer only, so a song file cannot make the app go online.
 
 ## Build from source
 

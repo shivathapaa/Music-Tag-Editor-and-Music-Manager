@@ -29,7 +29,8 @@ files.
   folder or the Trash.
 - **Sort Files by Type** for any files (lossless, lossy, images, playlists, documents…).
 - Cover art for every format: add, replace, paste, drag in, export or remove.
-- An **audio preview player** for every supported format, including ALAC, Opus and WMA.
+- An **audio preview player** for every supported format, including ALAC, Opus and WMA. It opens
+  files on your computer only, so a song file cannot make the app go online.
 - Support for WAV, AIFF, WMA, Opus, WavPack, Monkey's Audio, Musepack and DSF files, besides MP3,
   M4A, FLAC and Ogg Vorbis.
 - Editable composer, BPM, compilation, comment, lyrics, and track and disc totals.

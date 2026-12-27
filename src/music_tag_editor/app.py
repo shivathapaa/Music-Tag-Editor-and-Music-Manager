@@ -114,6 +114,16 @@ def _thread_excepthook(args: threading.ExceptHookArgs) -> None:
         log.critical("Unhandled error in thread %s: %s", name, args.exc_type.__name__)
 
 
+def configure_multimedia() -> None:
+    """Play through Qt's FFmpeg backend everywhere, and let FFmpeg open local files only.
+
+    The player never streams, so a crafted file has no way to make FFmpeg follow a link to the
+    network. Must run before the first file is opened; both variables can still be overridden.
+    """
+    os.environ.setdefault("QT_MEDIA_BACKEND", "ffmpeg")
+    os.environ.setdefault("QT_FFMPEG_PROTOCOL_WHITELIST", "file")
+
+
 def _set_windows_app_id() -> None:
     if sys.platform != "win32":
         return
@@ -137,7 +147,7 @@ def main(argv: list[str] | None = None) -> int:
 
         os.environ["MUSIC_TAG_EDITOR_HOME"] = tempfile.mkdtemp(prefix="mte-selftest-")
 
-    os.environ.setdefault("QT_MEDIA_BACKEND", "ffmpeg")
+    configure_multimedia()
     _set_windows_app_id()
 
     from PySide6.QtCore import QEvent, QObject, QTimer
