@@ -3,6 +3,7 @@ and Edit ▸ Undo puts everything back."""
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import TypeVar
 
@@ -45,12 +46,18 @@ def show_tool(qtbot: QtBot, window: MainWindow, dialog_class: type[D]) -> D:
     return dialog
 
 
+def posix(path: str) -> str:
+    """A path as the app shows it (with this system's separator), written with "/"."""
+    return path.replace(os.sep, "/")
+
+
 def preview(qtbot: QtBot, window: MainWindow, dialog: ToolDialog) -> list[Row]:
     """Recompute the preview now (not after the typing delay) and wait for it."""
     dialog._timer.stop()
     dialog.refresh()
     wait_idle(qtbot, window)
-    return [(r.before, r.after, r.status, r.note) for r in dialog.preview_model.rows()]
+    rows = dialog.preview_model.rows()
+    return [(posix(r.before), posix(r.after), r.status, r.note) for r in rows]
 
 
 def apply(qtbot: QtBot, window: MainWindow, dialog: ToolDialog) -> None:
@@ -404,7 +411,7 @@ def test_duplicates_are_grouped_with_the_best_copy_unchecked(
     assert group is not None
     assert (group.text(0), group.text(2)) == ("Song", "3 copies")
     children = [group.child(i) for i in range(group.childCount())]
-    assert children[0].text(7) == "Rock/Live/Song.flac"  # shown relative to the library
+    assert posix(children[0].text(7)) == "Rock/Live/Song.flac"  # shown relative to the library
     assert children[0].checkState(0).name == "Unchecked"
     assert [c.checkState(0).name for c in children[1:]] == ["Checked", "Checked"]
     assert sorted(t.path for t in dialog.checked_tracks()) == sorted(
