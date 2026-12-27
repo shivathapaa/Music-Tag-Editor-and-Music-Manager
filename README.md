@@ -150,15 +150,16 @@ Before sending a change, make sure `uv run ruff check .`, `uv run ruff format --
 `uv run mypy` and `uv run pytest` pass. Commit messages follow
 [Conventional Commits](https://www.conventionalcommits.org/) in the form `type(scope): Subject`.
 
-## Coming from version 1
+## Coming from version 1 or Music Manager
 
 Version 2 is a complete rewrite in Python and Qt that runs on Windows, macOS and Linux. It keeps
 everything version 1 did and fixes its long-standing problems: the window no longer freezes on
 large folders (#1), search ignores case (#2), clearing a field really removes the tag, cover art
-can be added to files that had none, and file tools show a preview and can be undone. The old
-"Music Manager", "Filter Files" and "Filter Duplicates" windows became **Organize into Folders**,
-**Sort Files by Type** and **Find Duplicates**. Version 1's source code remains in the git
-history.
+can be added to files that had none, and file tools show a preview and can be undone.
+
+The "Music Manager", "Filter Files" and "Filter Duplicates" windows, which started out as the
+separate Music Manager app, became **Organize into Folders**, **Sort Files by Type** and **Find
+Duplicates**. The source code of version 1 and of Music Manager remains in the git history.
 
 ## Roadmap
 
