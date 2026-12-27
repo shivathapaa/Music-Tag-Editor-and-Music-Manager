@@ -19,6 +19,7 @@ _VERSION_BRACKETED = re.compile(
     re.I,
 )
 _VERSION_TRAILING = re.compile(r"\s+-\s+(?:\d{4}\s+)?(?:digital\s+)?remaster(?:ed)?\b.*$", re.I)
+_APOSTROPHES = re.compile(r"['\u2019\u02bc`]")  # '  ’  ʼ  `
 _NON_WORD = re.compile(r"[^\w\s]|_", re.UNICODE)
 _SPACES = re.compile(r"\s+")
 
@@ -65,6 +66,7 @@ def normalize_text(value: str, opts: DuplicateOptions) -> str:
     text = "".join(ch for ch in text if not unicodedata.combining(ch))
     if opts.ignore_punctuation:
         text = text.replace("&", " and ")
+        text = _APOSTROPHES.sub("", text)  # "Don't" and "Dont" are the same word
         text = _NON_WORD.sub(" ", text)
     return _SPACES.sub(" ", text).strip()
 

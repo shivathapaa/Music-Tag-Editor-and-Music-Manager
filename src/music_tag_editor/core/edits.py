@@ -56,6 +56,15 @@ class EditResult:
     cancelled: bool = False
 
 
+def _undo_fields(changes: dict[Field, str | None]) -> list[Field]:
+    """The fields an edit can change: "4/10" in Track (or Disc) also sets the total."""
+    fields = list(changes)
+    for number, total in ((Field.TRACK, Field.TRACKTOTAL), (Field.DISC, Field.DISCTOTAL)):
+        if number in changes and total not in changes:
+            fields.append(total)
+    return fields
+
+
 def _rename(path: str, new_name: str) -> str:
     """Rename within the folder; returns the new path. Raises ``OSError`` on conflict."""
     dst = os.path.join(os.path.dirname(path), new_name)
@@ -86,7 +95,7 @@ def apply_edits(
             break
         path = edit.path
         try:
-            before = snapshot(path, edit.changes) if edit.changes else {}
+            before = snapshot(path, _undo_fields(edit.changes)) if edit.changes else {}
             art_before: ArtChange = UNCHANGED
             if edit.art is not UNCHANGED and keep_art:
                 art_before = read_art(path)

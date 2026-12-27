@@ -76,6 +76,20 @@ class Library(QObject):
         else:
             self._start_scan(new, full=False)
 
+    def read_files(self, paths: Iterable[str]) -> None:
+        """Read files that are back in the library's folders (e.g. moved back by an undo).
+
+        Unlike :meth:`add`, this never adds roots: files outside the library stay outside.
+        """
+        files = [p for p in paths if is_under(p, self.roots) and self.model.track_for(p) is None]
+        if not files:
+            return
+        if self.is_scanning():
+            self.cancel_scan()
+            self._start_scan(self.roots, full=True)
+        else:
+            self._start_scan(files, full=False)
+
     def reload(self) -> None:
         if not self.roots:
             return
@@ -214,7 +228,13 @@ class Library(QObject):
             return
         self.cache.move_many(pairs)
         if keep_in_library:
-            outside = [new for _, new in pairs if not is_under(new, self.roots)]
+            # Only follow tracks the library shows: files it never had (other file types, or
+            # files sorted from a folder outside the library) don't make their folder a root.
+            outside = [
+                new
+                for old, new in pairs
+                if not is_under(new, self.roots) and self.model.track_for(old) is not None
+            ]
             if outside:
                 folders = {os.path.dirname(p) for p in outside}
                 common = os.path.commonpath(list(folders)) if len(folders) > 1 else folders.pop()

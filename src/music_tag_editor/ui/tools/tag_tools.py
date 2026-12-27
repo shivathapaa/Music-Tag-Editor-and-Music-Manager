@@ -209,7 +209,7 @@ class TagToolsDialog(ToolDialog):
         self.set_total = QCheckBox("Set total tracks", number_page)
         self.set_total.setChecked(True)
         self.start = QSpinBox(number_page)
-        self.start.setRange(0, 999)
+        self.start.setRange(1, 999)  # track numbers start at 1 (see normalize_value)
         self.start.setValue(1)
         self.start.setPrefix("Start at ")
         for w in (self.per_album, self.set_total, self.start):
@@ -277,8 +277,8 @@ class TagToolsDialog(ToolDialog):
                     re.compile(find)
                 except re.error as exc:
                     raise ValueError(f"Invalid regular expression: {exc}") from exc
-            chosen = self.replace_field.currentData()
-            fields = [chosen] if chosen is not None else list(TEXT_FIELDS)
+            chosen = self.replace_field.currentData()  # Qt hands a StrEnum back as plain str
+            fields = [Field(chosen)] if chosen is not None else list(TEXT_FIELDS)
 
             def replace_all(t: Track) -> dict[Field, str] | str:
                 result: dict[Field, str] = {}

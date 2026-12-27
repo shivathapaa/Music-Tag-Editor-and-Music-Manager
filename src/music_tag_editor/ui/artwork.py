@@ -202,6 +202,7 @@ class ArtworkWidget(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self._cover, 0, Qt.AlignmentFlag.AlignTop)
         layout.addLayout(right, 1)
+        self.setEnabled(False)
         self._update_ui()
 
     def _button(self, text: str, icon: str, tip: str, slot: object) -> QToolButton:
@@ -246,6 +247,9 @@ class ArtworkWidget(QWidget):
                 silent=True,
                 on_result=self._on_loaded,
             )
+        # Only a new selection changes this: the editor disables the box while it saves, and a
+        # cover that finishes loading during the save must not enable it again.
+        self.setEnabled(self._state is not ArtState.EMPTY)
         self._update_ui()
         self.changed.emit()
 
@@ -348,8 +352,6 @@ class ArtworkWidget(QWidget):
 
     # ----------------------------------------------------------------------- UI
     def _update_ui(self) -> None:
-        has_files = self._state is not ArtState.EMPTY
-        self.setEnabled(has_files)
         pending = self._pending
         details = ""
         if isinstance(pending, bytes):

@@ -7,6 +7,7 @@ from collections.abc import Callable
 from typing import Any
 
 from PySide6.QtWidgets import (
+    QButtonGroup,
     QCheckBox,
     QComboBox,
     QFileDialog,
@@ -171,6 +172,11 @@ class OrganizeDialog(ToolDialog):
         self.move_mode = QRadioButton("Move", self)
         self.copy_mode = QRadioButton("Copy", self)
         self.move_mode.setChecked(True)
+        # Without a group, Qt makes these exclusive with every radio button in the dialog,
+        # including the scope chooser's, and "Copy" could not switch "Move" off.
+        self._mode_group = QButtonGroup(self)
+        self._mode_group.addButton(self.move_mode)
+        self._mode_group.addButton(self.copy_mode)
         mode_row = QHBoxLayout()
         mode_row.addWidget(self.move_mode)
         mode_row.addWidget(self.copy_mode)

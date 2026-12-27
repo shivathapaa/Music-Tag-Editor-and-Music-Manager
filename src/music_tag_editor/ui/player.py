@@ -128,10 +128,18 @@ class PlayerBar(QWidget):
     def current_track(self) -> Track | None:
         return self._track
 
+    @property
+    def available(self) -> bool:
+        """False when Qt found no media backend: playing would silently do nothing."""
+        return self._player.isAvailable()
+
     def is_playing(self) -> bool:
         return self._player.playbackState() == QMediaPlayer.PlaybackState.PlayingState
 
     def play(self, track: Track) -> None:
+        if not self.available:
+            self.error.emit("Audio playback is not available on this system.")
+            return
         if track.error:
             self.error.emit(f"Cannot play “{track.filename}”: the file could not be read.")
             return

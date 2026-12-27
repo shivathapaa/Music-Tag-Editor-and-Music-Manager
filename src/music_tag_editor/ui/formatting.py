@@ -30,16 +30,18 @@ def long_duration(seconds: float) -> str:
 
 
 def size(num_bytes: int) -> str:
-    """``850 KB``, ``4.5 MB``, ``1.21 GB`` (decimal units, as in the macOS Finder and most apps)."""
+    """``850 KB``, ``4.50 MB``, ``1.21 GB``: three significant digits, in decimal units (as in
+    the macOS Finder and most apps)."""
     value = float(max(0, num_bytes))
-    for unit in ("bytes", "KB", "MB", "GB", "TB"):
-        if value < 1000 or unit == "TB":
-            if unit == "bytes":
-                return f"{int(value)} bytes"
-            if value >= 100:
-                return f"{value:.0f} {unit}"
-            return f"{value:.1f} {unit}" if value >= 10 else f"{value:.2f} {unit}"
+    if value < 1000:
+        return f"{int(value)} bytes"
+    for unit in ("KB", "MB", "GB", "TB"):
         value /= 1000
+        # Decide on the rounded value, so 999,999 bytes reads "1.00 MB", not "1000 KB".
+        decimals = 0 if value >= 99.95 else 1 if value >= 9.995 else 2
+        text = f"{value:.{decimals}f}"
+        if float(text) < 1000 or unit == "TB":
+            return f"{text} {unit}"
     raise AssertionError("unreachable")
 
 

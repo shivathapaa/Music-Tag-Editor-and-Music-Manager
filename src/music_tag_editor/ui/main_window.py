@@ -61,7 +61,6 @@ from .editor_panel import COMPLETION_FIELDS, EditorPanel
 from .library import Library
 from .library_model import LibraryModel
 from .library_view import LibraryView
-from .player import PlayerBar
 from .theme import apply_theme
 from .tools.duplicates import TRASH_NAME, DuplicatesDialog
 from .tools.rename import OrganizeDialog, RenameDialog
@@ -72,6 +71,15 @@ from .widgets import MessageBar, TaskIndicator
 from .workers import TaskContext, TaskManager
 
 log = logging.getLogger(__name__)
+
+try:
+    from .player import PlayerBar
+
+    PLAYER_ERROR = ""
+except ImportError as exc:  # Qt Multimedia needs the system's audio libraries (libpulse on Linux)
+    from .player_unavailable import PlayerBar  # type: ignore[assignment]
+
+    PLAYER_ERROR = str(exc)
 
 SEARCH_HELP = (
     "Search titles, artists, albums, genres, years, comments and file names.\n\n"
@@ -130,6 +138,9 @@ class MainWindow(QMainWindow):
         self.view = LibraryView(self.model, self)
         self.editor = EditorPanel(self.tasks, self)
         self.player = PlayerBar(settings, self._neighbour, self)
+        if not self.player.available:
+            log.warning("Audio playback is not available. %s", PLAYER_ERROR)
+            self.player.hide()
         self.message_bar = MessageBar(self)
         self.updates = UpdateChecker(self)
         self._undo: list[UndoEntry] = []
@@ -370,6 +381,7 @@ class MainWindow(QMainWindow):
         play_menu = bar.addMenu("&Playback")
         for act in (self.act_play, self.act_stop, self.act_next, self.act_previous):
             play_menu.addAction(act)
+            act.setEnabled(self.player.available)
 
         view_menu = bar.addMenu("&View")
         self.columns_menu = view_menu.addMenu("Columns")
@@ -685,7 +697,9 @@ class MainWindow(QMainWindow):
             return
         tracks = self.view.selected_tracks()
         paths = [t.path for t in tracks]
-        if self.editor.is_dirty() and paths != self._editor_paths:
+        # While a write runs, the (locked) editor still holds the changes being saved: no
+        # question then; it shows fresh values when the write is done.
+        if self.editor.is_dirty() and not self._writing and paths != self._editor_paths:
             choice = self._ask_unsaved()
             if choice == "cancel":
                 self._suppress_selection = True
@@ -968,7 +982,8 @@ class MainWindow(QMainWindow):
 
     def trash_selected(self) -> None:
         if self.view.hasFocus() or self.stack.currentWidget() is self.view:
-            self.move_to_trash(self.view.selected_tracks())
+            # The selection is read after saving: saving can rename the selected files.
+            self._confirm_unsaved(lambda: self.move_to_trash(self.view.selected_tracks()))
 
     def open_tool(self, dialog_class: type) -> None:
         if self.library.is_scanning():
@@ -1052,11 +1067,11 @@ class MainWindow(QMainWindow):
         def done(result: fileops.UndoResult) -> None:
             restored = result.restored
             known = [(a, b) for a, b in restored if self.model.track_for(a) is not None]
+            unknown = [b for a, b in restored if self.model.track_for(a) is None]
             self.library.apply_moves(known, keep_in_library=True)
             self.library.forget(result.removed_copies)
-            unknown = [b for a, b in restored if self.model.track_for(a) is None]
-            if unknown:
-                self.library.add(unknown)
+            # Files the library had let go of (e.g. moved-away duplicates) are read back in.
+            self.library.read_files(unknown)
             self.player.resume(hold, dict(restored))
             message = f"Undid “{entry.title}”: {formatting.count(len(restored), 'file')} moved back"
             if result.removed_copies:
@@ -1086,7 +1101,9 @@ class MainWindow(QMainWindow):
 
     def show_history(self) -> None:
         dialog = HistoryDialog(self.journal, self)
-        dialog.undo_requested.connect(self.undo_file_operation)
+        dialog.undo_requested.connect(
+            lambda entry: self._confirm_unsaved(lambda: self.undo_file_operation(entry))
+        )
         dialog.exec()
 
     # ===================================================================== actions
@@ -1113,12 +1130,12 @@ class MainWindow(QMainWindow):
         self.act_copy_path.setEnabled(selection)
         self.act_reload.setEnabled(bool(self.library.roots) and not writing)
         self.act_close_library.setEnabled(bool(self.library.roots))
-        self.act_play.setEnabled(has_library)
+        self.act_play.setEnabled(has_library and self.player.available)
 
     def _table_menu(self, pos: QPoint) -> None:
         menu = QMenu(self)
         track = self.view.current_track()
-        if track is not None:
+        if track is not None and self.player.available:
             menu.addAction(icons.icon("play"), "Play", lambda: self.player.play(track))
         menu.addAction(self.act_reveal)
         menu.addAction(self.act_copy_path)
@@ -1269,6 +1286,15 @@ class MainWindow(QMainWindow):
             self.close()
 
     def closeEvent(self, event: QCloseEvent) -> None:
+        if self._writing:
+            QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+            try:
+                self.tasks.wait(120_000)  # let saves and moves finish; never cut a write short
+                # Apply their results now, while the library cache is still open. This also
+                # reloads the editor, so edits that were just saved don't count as unsaved.
+                QApplication.sendPostedEvents()
+            finally:
+                QApplication.restoreOverrideCursor()
         if self.editor.is_dirty():
             choice = self._ask_unsaved()
             if choice == "cancel":
@@ -1278,12 +1304,6 @@ class MainWindow(QMainWindow):
                 self._run_when_idle(self._close_when_saved)
                 event.ignore()
                 return
-        if self._writing:
-            QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
-            try:
-                self.tasks.wait(120_000)  # let saves and moves finish; never cut a write short
-            finally:
-                QApplication.restoreOverrideCursor()
         self.player.stop()
         self._save_state()
         logging.getLogger().removeHandler(self._log_bridge)

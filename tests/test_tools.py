@@ -45,6 +45,8 @@ def track(
         ("Song (2011 Remaster)", "Song"),
         ("Beyoncé", "Beyonce"),
         ("Rock & Roll!", "rock and roll"),
+        ("Don't Stop Me Now!", "dont stop me now"),
+        ("Don\u2019t Stop", "Don't Stop"),
     ],
 )
 def test_normalize_equivalences(a: str, b: str) -> None:

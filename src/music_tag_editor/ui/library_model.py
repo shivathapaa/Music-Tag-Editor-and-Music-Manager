@@ -351,7 +351,16 @@ class LibraryModel(QAbstractTableModel):
         return self._all.get(path)
 
     def all_tracks(self) -> list[Track]:
-        return list(self._all.values())
+        """Every track (also those the search hides), in the table's order.
+
+        Tools work through them in this order (e.g. numbering tracks), so it must not depend on
+        the order in which the scanner's reader threads happened to finish.
+        """
+        return self._sorted(list(self._all.values()))
+
+    def paths(self) -> list[str]:
+        """Every track's path, in no particular order (cheaper than :meth:`all_tracks`)."""
+        return list(self._all)
 
     def visible_tracks(self) -> list[Track]:
         return list(self._rows)

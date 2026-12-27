@@ -77,3 +77,29 @@ def test_art_undo_is_dropped_for_huge_batches(
     result = apply_edits([FileEdit(p, art=jpeg) for p in paths], OPTS)
     assert result.art_undo_dropped
     assert all(r.art_before is edits.UNCHANGED for r in result.records)
+
+
+def test_undo_restores_a_total_typed_into_the_number_field(
+    copy_fixture: Callable[..., str],
+) -> None:
+    with_total = copy_fixture("silence.mp3", "lib/a.mp3")
+    without = copy_fixture("silence.flac", "lib/b.flac")
+    write_changes(with_total, {Field.TRACK: "3", Field.TRACKTOTAL: "12", Field.DISC: "1/2"})
+    write_changes(without, {Field.TRACK: "3"})
+    before = {p: read_track(p).tags for p in (with_total, without)}
+
+    # "4/10" in the Track field also sets the total; undo must put the old total back.
+    result = apply_edits(
+        [
+            FileEdit(with_total, {Field.TRACK: "4/10", Field.DISC: "2/3"}),
+            FileEdit(without, {Field.TRACK: "4/10"}),
+        ],
+        OPTS,
+    )
+    assert not result.failures
+    assert read_track(with_total).tag(Field.TRACKTOTAL) == "10"
+    assert read_track(with_total).tag(Field.DISCTOTAL) == "3"
+    assert read_track(without).tag(Field.TRACKTOTAL) == "10"
+
+    assert not undo_edits(result.records, OPTS).failures
+    assert {p: read_track(p).tags for p in (with_total, without)} == before
