@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metadata: shown by software centres (GNOME Software, KDE Discover). -->
+<component type="desktop-application">
+  <id>io.github.shivathapaa.MusicTagEditor</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Music Tag Editor</name>
+  <summary>Edit the tags, cover art and file names of your music library</summary>
+  <developer id="io.github.shivathapaa">
+    <name>Shiva Thapa</name>
+  </developer>
+  <description>
+    <p>
+      Music Tag Editor keeps a music library tidy. Open a folder and every track appears at once,
+      ready to edit: change one song or a whole album in a single step, add cover art, and let the
+      tags rename and sort your files.
+    </p>
+    <ul>
+      <li>Reads and writes MP3, FLAC, M4A (AAC and ALAC), Ogg Vorbis, Opus, WAV, AIFF, WMA, WavPack, Monkey's Audio, Musepack and DSF</li>
+      <li>Batch editing across any selection, with cover art you can add, replace, paste or export</li>
+      <li>Instant search that ignores case and accents, with filters such as artist:name or year:&gt;=2000</li>
+      <li>Rename files and organize them into folders from their tags, with a live preview</li>
+      <li>Fill in tags from file names, fix capitalization, find and replace, number tracks</li>
+      <li>Find duplicate songs and keep the best copy</li>
+      <li>Listen to a track before you edit it</li>
+      <li>Undo for every change, including renames and moves</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.shivathapaa.MusicTagEditor.desktop</launchable>
+  <icon type="stock">io.github.shivathapaa.MusicTagEditor</icon>
+  <url type="homepage">https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager</url>
+  <url type="bugtracker">https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager/issues</url>
+  <url type="vcs-browser">https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The library with the tag editor</caption>
+      <image>https://raw.githubusercontent.com/shivathapaa/Music-Tag-Editor-and-Music-Manager/main/.github/readme/images/main-window.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Editing a whole album at once</caption>
+      <image>https://raw.githubusercontent.com/shivathapaa/Music-Tag-Editor-and-Music-Manager/main/.github/readme/images/batch-edit.png</image>
+    </screenshot>
+  </screenshots>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Audio</category>
+    <category>Utility</category>
+  </categories>
+  <keywords>
+    <keyword>tags</keyword>
+    <keyword>metadata</keyword>
+    <keyword>id3</keyword>
+    <keyword>cover art</keyword>
+    <keyword>rename</keyword>
+  </keywords>
+  <provides>
+    <binary>music-tag-editor</binary>
+  </provides>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="2.0.0" date="2027-01-01">
+      <description>
+        <p>A complete rewrite: a faster, cross-platform app for Windows, macOS and Linux.</p>
+      </description>
+    </release>
+  </releases>
+</component>

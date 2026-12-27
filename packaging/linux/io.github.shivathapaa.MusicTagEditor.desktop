@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Music Tag Editor
+GenericName=Audio Tag Editor
+Comment=Edit the tags, cover art and file names of your music library
+Exec=music-tag-editor %F
+Icon=io.github.shivathapaa.MusicTagEditor
+Terminal=false
+Categories=AudioVideo;Audio;Utility;
+Keywords=tags;tag editor;metadata;id3;mp3;flac;cover art;rename;organize;duplicates;music;
+MimeType=audio/mpeg;audio/flac;audio/mp4;audio/x-m4a;audio/ogg;audio/x-vorbis+ogg;audio/x-opus+ogg;audio/opus;audio/x-wav;audio/x-aiff;audio/x-ms-wma;audio/x-wavpack;audio/x-ape;audio/x-musepack;audio/x-dsf;
+StartupNotify=true
+StartupWMClass=MusicTagEditor

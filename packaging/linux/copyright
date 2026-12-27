@@ -1,0 +1,21 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: Music Tag Editor
+Upstream-Contact: https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager/issues
+Source: https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager
+
+Files: *
+Copyright: Shiva Thapa
+License: GPL-3.0-or-later
+ On Debian systems, the full text of the GNU General Public License version 3
+ can be found in /usr/share/common-licenses/GPL-3. A copy also ships with the
+ program in /opt/music-tag-editor/LICENSE.
+
+Files: opt/music-tag-editor/_internal/*
+Copyright: The Qt Company Ltd and other contributors; the FFmpeg developers;
+ Python Software Foundation; the Mutagen, MediaFile and Send2Trash authors
+License: various
+ These bundled components keep their own licences (LGPL-3.0 for Qt and Qt for
+ Python, LGPL-2.1-or-later for FFmpeg, PSF-2.0 for Python, GPL-2.0-or-later for
+ Mutagen, MIT for MediaFile, BSD-3-Clause for Send2Trash). See
+ /opt/music-tag-editor/THIRD_PARTY_NOTICES.md and the full texts in
+ /opt/music-tag-editor/_internal/licenses/.

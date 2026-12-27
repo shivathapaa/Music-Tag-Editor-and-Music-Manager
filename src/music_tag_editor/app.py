@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import logging
 import os
+import shutil
 import sys
 import threading
 import traceback
@@ -161,12 +162,17 @@ def main(argv: list[str] | None = None) -> int:
     settings = Settings()
     apply_theme(settings.theme)
     app.styleHints().colorSchemeChanged.connect(lambda *_: fit_style_to_scheme(app))
-    app.setWindowIcon(icons.app_icon())
+    if sys.platform != "darwin":  # on macOS the Dock shows the app bundle's own icon
+        app.setWindowIcon(icons.app_icon())
 
     if args.self_test:
         from .selftest import run_self_test
 
-        return run_self_test(args.self_test, args.report)
+        try:
+            return run_self_test(args.self_test, args.report)
+        finally:
+            logging.shutdown()  # close the log file first: Windows cannot delete open files
+            shutil.rmtree(os.environ["MUSIC_TAG_EDITOR_HOME"], ignore_errors=True)
 
     from .ui.main_window import MainWindow
 

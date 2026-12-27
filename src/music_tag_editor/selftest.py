@@ -64,7 +64,12 @@ def run_self_test(fixtures: str, report: str | None) -> int:
             checks.append(Check(name, False, detail))
 
     source = Path(fixtures)
-    samples = sorted(p for p in source.iterdir() if p.is_file() and is_audio_file(p.name))
+    # Same rule as the scanner: dot-files (such as macOS "._" AppleDouble files) are skipped.
+    samples = sorted(
+        p
+        for p in source.iterdir()
+        if p.is_file() and is_audio_file(p.name) and not p.name.startswith(".")
+    )
 
     def copy_samples() -> str:
         if not samples:

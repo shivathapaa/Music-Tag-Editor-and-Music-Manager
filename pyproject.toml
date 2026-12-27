@@ -72,6 +72,7 @@ default-groups = ["dev", "build"]
 line-length = 100
 target-version = "py311"
 src = ["src", "tests", "scripts"]
+extend-include = ["*.spec"]  # the PyInstaller spec is Python too
 
 [tool.ruff.lint]
 select = [
@@ -94,7 +95,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["PLC0415"]
+"tests/**" = ["PLC0415", "PLR0917"]  # pytest passes fixtures as parameters
 "scripts/**" = ["PLC0415"]
 # Qt is imported only after the command line is handled (fast --version, env set first).
 "src/music_tag_editor/app.py" = ["PLC0415"]
@@ -124,7 +125,7 @@ module = ["PySide6", "PySide6.*", "shiboken6", "shiboken6.*"]
 follow_untyped_imports = true
 
 [[tool.mypy.overrides]]
-module = ["mediafile", "send2trash", "send2trash.*"]
+module = ["mediafile", "send2trash"]
 ignore_missing_imports = true
 
 # ---------------------------------------------------------------- pytest
