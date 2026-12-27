@@ -4,7 +4,7 @@ All notable changes to Music Tag Editor are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [semantic versioning](https://semver.org/).
 
-## [2.0.0] - unreleased
+## [2.0.0] - 2026-12-28
 
 A complete rewrite. Music Tag Editor now runs on Windows, macOS and Linux, opens large libraries
 without freezing, and can undo everything it does. Installing it changes nothing in your music
