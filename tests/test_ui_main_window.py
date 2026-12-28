@@ -22,14 +22,14 @@ from PySide6.QtWidgets import (
 )
 from pytestqt.qtbot import QtBot
 
-from music_tag_editor import APP_NAME, paths
+from music_tag_editor import APP_NAME, NADIRA_URL, paths
 from music_tag_editor.core import fileops
 from music_tag_editor.core import scanner as scanner_module
 from music_tag_editor.core.cache import TrackCache
 from music_tag_editor.core.tags import read_track
 from music_tag_editor.core.track import Field, Track
 from music_tag_editor.settings import Settings
-from music_tag_editor.ui import main_window
+from music_tag_editor.ui import desktop, main_window
 from music_tag_editor.ui.dialogs import HistoryDialog
 from music_tag_editor.ui.field_widgets import MIXED_PLACEHOLDER
 from music_tag_editor.ui.main_window import MainWindow, SearchField
@@ -265,6 +265,24 @@ def test_toolbars_hidden_in_an_older_version_come_back(qtbot: QtBot, settings: S
         assert all(toolbar.isVisible() for toolbar in window.findChildren(QToolBar))
     finally:
         close_window(qtbot, window)
+
+
+# ---------------------------------------------------------------------------- help menu
+def test_the_help_menu_and_the_about_box_lead_to_nadira(
+    window: MainWindow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    opened: list[str] = []
+    monkeypatch.setattr(desktop, "open_url", opened.append)
+    about: list[str] = []
+    monkeypatch.setattr(QMessageBox, "about", lambda parent, title, text: about.append(text))
+
+    menus = {action.text(): action.menu() for action in window.menuBar().actions()}
+    assert window.act_nadira in menus["&Help"].actions()
+    window.act_nadira.trigger()
+    assert opened == [f"{NADIRA_URL}download/"]  # where every platform's download is
+
+    window.act_about.trigger()
+    assert f'<a href="{NADIRA_URL}">Nadira</a>' in about[0]
 
 
 # ------------------------------------------------------------------------ tag editing

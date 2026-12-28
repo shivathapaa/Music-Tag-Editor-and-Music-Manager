@@ -44,7 +44,7 @@ from PySide6.QtWidgets import (
 )
 from send2trash import send2trash
 
-from .. import APP_NAME, REPO_URL, __version__, paths
+from .. import APP_NAME, NADIRA_URL, REPO_URL, __version__, paths
 from ..core import fileops
 from ..core.edits import EditOptions, EditRecord, EditResult, FileEdit, apply_edits, undo_edits
 from ..core.formats import AUDIO_EXTENSIONS
@@ -399,6 +399,11 @@ class MainWindow(QMainWindow):
             "Report an Issue…", lambda: desktop.open_url(f"{REPO_URL}/issues/new/choose")
         )
         self.act_logs = a("Open Log Folder", lambda: desktop.open_folder(str(paths.log_dir())))
+        self.act_nadira = a(
+            "Get Nadira, a Music Player",
+            lambda: desktop.open_url(f"{NADIRA_URL}download/"),
+            tip="A music player for the music you own, by the same developer (opens its website)",
+        )
         self.act_about = a(
             f"About {APP_NAME}", lambda: show_about(self), role=QAction.MenuRole.AboutRole
         )
@@ -460,6 +465,8 @@ class MainWindow(QMainWindow):
         help_menu.addAction(self.act_updates)
         help_menu.addAction(self.act_report)
         help_menu.addAction(self.act_logs)
+        help_menu.addSeparator()
+        help_menu.addAction(self.act_nadira)
         help_menu.addSeparator()
         help_menu.addAction(self.act_about)
         help_menu.addAction(self.act_about_qt)

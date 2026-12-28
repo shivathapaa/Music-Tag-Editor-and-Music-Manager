@@ -6,6 +6,11 @@ All notable changes to Music Tag Editor are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Help ▸ Get Nadira, a Music Player** opens the website of Nadira, a music player for the music
+  you own, by the same developer. The About box mentions it too.
+
 ### Fixed
 
 - On macOS 14.0 to 14.3, which the bundled Qt libraries don't support, macOS now says that the

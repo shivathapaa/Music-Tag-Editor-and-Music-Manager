@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import APP_NAME, REPO_URL, __version__, paths
+from .. import APP_NAME, NADIRA_URL, REPO_URL, __version__, paths
 from ..core.fileops import Journal, JournalEntry
 from ..settings import Settings, Theme
 from . import desktop, formatting, icons
@@ -298,6 +298,8 @@ def show_about(parent: QWidget) -> None:
         f'<p><a href="{REPO_URL}">{REPO_URL.removeprefix("https://")}</a></p>'
         "<p>Free software under the GNU General Public License v3 or later.<br>"
         "Built with Qt, PySide6, mutagen and mediafile.</p>"
+        f'<p>From the same developer: <a href="{NADIRA_URL}">Nadira</a>, '
+        "a music player for the music you own.</p>"
         f"<p><small>{_escape(version_report()).replace(chr(10), '<br>')}</small></p>",
     )
 

@@ -7,3 +7,5 @@ APP_ID = "io.github.shivathapaa.MusicTagEditor"
 ORG_NAME = "MusicTagEditor"
 REPO_SLUG = "shivathapaa/Music-Tag-Editor-and-Music-Manager"
 REPO_URL = f"https://github.com/{REPO_SLUG}"
+#: Nadira, a music player by the same developer.
+NADIRA_URL = "https://nadira-music.web.app/"
