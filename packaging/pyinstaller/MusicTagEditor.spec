@@ -303,7 +303,8 @@ if MACOS:
             "CFBundleDisplayName": APP_NAME,
             "CFBundleShortVersionString": __version__,
             "CFBundleVersion": __version__,
-            "LSMinimumSystemVersion": "14.0",
+            # The macOS the bundled Qt is built for (tests/test_packaging.py checks it).
+            "LSMinimumSystemVersion": "14.4",
             "LSApplicationCategoryType": "public.app-category.music",
             "NSHighResolutionCapable": True,
             "NSHumanReadableCopyright": "© Shiva Thapa. Licensed under the GPL-3.0-or-later.",
