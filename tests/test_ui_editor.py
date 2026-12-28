@@ -10,7 +10,19 @@ from typing import TYPE_CHECKING
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QCheckBox, QLabel, QLineEdit, QPushButton
+from PySide6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QFormLayout,
+    QLabel,
+    QLineEdit,
+    QProxyStyle,
+    QPushButton,
+    QStyle,
+    QStyleHintReturn,
+    QStyleOption,
+    QWidget,
+)
 
 from music_tag_editor.core.tags import UNCHANGED
 from music_tag_editor.core.track import Field, Track
@@ -108,6 +120,64 @@ def test_one_file_shows_its_tags_and_its_name(panel: EditorPanel) -> None:
     assert not panel.is_dirty()
     assert panel.build_edits() == []
     assert not button(panel, "Save").isEnabled()
+
+
+class MacFormStyle(QProxyStyle):
+    """Lays out forms as the macOS style does: fields keep their preferred width."""
+
+    def styleHint(
+        self,
+        hint: QStyle.StyleHint,
+        option: QStyleOption | None = None,
+        widget: QWidget | None = None,
+        data: QStyleHintReturn | None = None,
+    ) -> int:
+        if hint == QStyle.StyleHint.SH_FormLayoutFieldGrowthPolicy:
+            return QFormLayout.FieldGrowthPolicy.FieldsStayAtSizeHint.value
+        return super().styleHint(hint, option, widget, data)
+
+
+def test_file_details_show_with_the_macos_form_layout(panel: EditorPanel) -> None:
+    """The File section's values used to be laid out zero pixels wide on macOS."""
+    style = MacFormStyle()
+    for widget in (panel, *panel.findChildren(QWidget)):
+        widget.setStyle(style)
+    song = Track(
+        path=os.path.join(ROOT, "Album", "Song.flac"),
+        size=24_500_000,
+        format="FLAC",
+        duration=185.0,
+        bitrate=1_059_000,
+        sample_rate=44_100,
+        bit_depth=16,
+        channels=2,
+    )
+    panel.set_tracks([song])
+    QApplication.processEvents()
+
+    [details] = [
+        form
+        for form in panel.findChildren(QFormLayout)
+        if (item := form.itemAt(0, QFormLayout.ItemRole.LabelRole)) is not None
+        and isinstance(label := item.widget(), QLabel)
+        and label.text() == "Format"
+    ]
+    shown = {}
+    for row in range(details.rowCount()):
+        name = details.itemAt(row, QFormLayout.ItemRole.LabelRole)
+        value = details.itemAt(row, QFormLayout.ItemRole.FieldRole)
+        label = value.widget() if value is not None else None
+        if name is None or not name.widget().isVisible() or not isinstance(label, QLabel):
+            continue  # the Show in Finder button, or a row without a value (Modified)
+        assert label.isVisible() and label.width() > label.fontMetrics().averageCharWidth()
+        shown[name.widget().text()] = label.text()
+    assert shown == {
+        "Format": "FLAC · 16-bit · 44.1 kHz · Stereo",
+        "Bitrate": "1059 kbps",
+        "Duration": "3:05",
+        "Size": "24.5 MB",
+        "Location": os.path.join(ROOT, "Album"),
+    }
 
 
 def test_several_files_show_what_they_share(panel: EditorPanel) -> None:

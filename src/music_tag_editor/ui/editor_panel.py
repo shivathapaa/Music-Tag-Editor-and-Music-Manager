@@ -154,6 +154,10 @@ class EditorPanel(QWidget):
         # -------------------------------------------------------------- info
         self._info_title = _SectionTitle("File", self)
         self._info = QFormLayout()
+        # The values ignore their own width, so that a long folder wraps instead of widening the
+        # panel. They must be told to fill the row: the macOS style would otherwise keep them at
+        # their preferred width, which is zero.
+        self._info.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
         self._info.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
         self._info_labels: dict[str, QLabel] = {}
         for key in ("Format", "Bitrate", "Duration", "Size", "Modified", "Location"):
