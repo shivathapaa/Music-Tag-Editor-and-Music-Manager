@@ -4,7 +4,7 @@ All notable changes to Music Tag Editor are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.0.1] - 2026-12-28
 
 ### Changed
 
@@ -89,7 +89,7 @@ files.
 First release, for Windows: a tag editor with cover art, and the Music Manager, Filter Files and
 Filter Duplicates tools.
 
-[Unreleased]: https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager/compare/v2.0.0...HEAD
+[2.0.1]: https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager/compare/v1.0.1...v2.0.0
 [1.0.1]: https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager/releases/tag/v1.0.0

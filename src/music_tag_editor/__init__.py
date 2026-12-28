@@ -1,6 +1,6 @@
 """Music Tag Editor — fast, cross-platform music tag editor and library organizer."""
 
-__version__ = "2.0.0"
+__version__ = "2.0.1"
 
 APP_NAME = "Music Tag Editor"
 APP_ID = "io.github.shivathapaa.MusicTagEditor"
