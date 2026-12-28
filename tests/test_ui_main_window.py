@@ -32,7 +32,7 @@ from music_tag_editor.settings import Settings
 from music_tag_editor.ui import main_window
 from music_tag_editor.ui.dialogs import HistoryDialog
 from music_tag_editor.ui.field_widgets import MIXED_PLACEHOLDER
-from music_tag_editor.ui.main_window import MainWindow
+from music_tag_editor.ui.main_window import MainWindow, SearchField
 from music_tag_editor.ui.tools.duplicates import TRASH_NAME
 from music_tag_editor.ui.tools.rename import OrganizeDialog, RenameDialog
 
@@ -92,18 +92,34 @@ def library_paths(window: MainWindow) -> list[str]:
     return sorted(t.path for t in window.model.all_tracks())
 
 
+def toolbar(window: MainWindow, name: str) -> QToolBar:
+    bar = window.findChild(QToolBar, name)
+    assert isinstance(bar, QToolBar)
+    return bar
+
+
 def toolbar_buttons(window: MainWindow) -> dict[str, QToolButton]:
     """The main toolbar's buttons, by label, apart from those moved into its » menu."""
-    toolbar = window.findChild(QToolBar, "main-toolbar")
-    assert isinstance(toolbar, QToolBar)
-    buttons = (toolbar.widgetForAction(action) for action in toolbar.actions())
+    bar = toolbar(window, "main-toolbar")
+    buttons = (bar.widgetForAction(action) for action in bar.actions())
     return {b.text(): b for b in buttons if isinstance(b, QToolButton) and b.isVisible()}
 
 
 def resize(qtbot: QtBot, window: MainWindow, width: int) -> None:
+    """Make *window* *width* pixels wide, or as narrow as it goes (that depends on the fonts)."""
     window.resize(width, 800)
-    qtbot.waitUntil(lambda: window.width() == width)
+
+    def resized() -> None:
+        assert window.width() == max(width, window.minimumWidth())
+
+    qtbot.waitUntil(resized)
     QApplication.processEvents()  # lay out the toolbars
+
+
+def roomy_width(window: MainWindow) -> int:
+    """A window width with room for every tool and the whole search, whatever the fonts."""
+    bars = (toolbar(window, name) for name in ("main-toolbar", "search-toolbar"))
+    return sum(bar.sizeHint().width() for bar in bars) + 50  # and some to spare
 
 
 def answer_message_boxes(
@@ -200,7 +216,7 @@ def test_every_tool_has_a_toolbar_button(
     music: tuple[Path, dict[str, str]],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    resize(qtbot, window, 1800)
+    resize(qtbot, window, roomy_width(window))
     buttons = toolbar_buttons(window)
     assert {label: buttons[label].defaultAction().text() for label in TOOLS} == TOOLS
     assert all(buttons[label].toolTip() for label in TOOLS)  # says what the tool does
@@ -218,16 +234,22 @@ def test_every_tool_has_a_toolbar_button(
 def test_a_narrow_window_keeps_the_search_and_tucks_tools_away(
     qtbot: QtBot, window: MainWindow
 ) -> None:
-    resize(qtbot, window, 800)
+    search = window.search
+    resize(qtbot, window, window.minimumWidth())  # as narrow as it goes
     assert not set(TOOLS) <= set(toolbar_buttons(window))  # some are in the » menu
-    assert window.search.isVisible()
-    assert window.search.width() >= window.search.minimumWidth()
-    assert window.search.placeholderText() == "Search"
+    assert search.isVisible()
+    assert search.width() >= search.minimumWidth()
+    assert search.placeholderText() == SearchField.SHORT_PLACEHOLDER
 
-    resize(qtbot, window, 1800)
+    resize(qtbot, window, roomy_width(window))
     assert set(TOOLS) <= set(toolbar_buttons(window))
-    assert window.search.width() == window.search.maximumWidth()
-    assert window.search.placeholderText() == "Search  (artist:name  -word  year:>2000)"
+    assert search.width() == search.maximumWidth()
+    # The filters show in the placeholder if they fit beside the icon and the clear button;
+    # whether they do at the widest depends on the fonts.
+    room = search.width() - 2 * search.height()
+    fits = search.fontMetrics().horizontalAdvance(SearchField.PLACEHOLDER) <= room
+    shown = SearchField.PLACEHOLDER if fits else SearchField.SHORT_PLACEHOLDER
+    assert search.placeholderText() == shown
 
 
 def test_toolbars_hidden_in_an_older_version_come_back(qtbot: QtBot, settings: Settings) -> None:
