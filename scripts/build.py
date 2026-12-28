@@ -2,6 +2,7 @@
 
     uv run python scripts/build.py             # build + package + self-test
     uv run python scripts/build.py --no-test   # skip the self-test of the frozen app
+    uv run python scripts/build.py --test-installer  # Windows, CI: also install, test, uninstall
 
 The same script runs locally and in the release workflow. Packages land in ``dist/release/``
 with names that carry no version number, so links such as
@@ -30,6 +31,7 @@ import argparse
 import hashlib
 import os
 import platform
+import re
 import shutil
 import stat
 import subprocess
@@ -46,6 +48,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from music_tag_editor import APP_ID, APP_NAME, __version__  # noqa: E402
 
 SPEC = ROOT / "packaging" / "pyinstaller" / "MusicTagEditor.spec"
+INSTALLER_SCRIPT = ROOT / "packaging" / "windows" / "MusicTagEditor.iss"
 DIST = ROOT / "dist"
 RELEASE = DIST / "release"
 REPORTS = DIST / "self-test"
@@ -223,10 +226,63 @@ def package_windows(folder: Path) -> list[Path]:
         f"/DOutputDir={RELEASE}",
         f"/DOutputBaseFilename={name}",
         f"/DArch={arch}",
-        ROOT / "packaging" / "windows" / "MusicTagEditor.iss",
+        INSTALLER_SCRIPT,
     )
     outputs.append(RELEASE / f"{name}.exe")
     return outputs
+
+
+def test_windows_installer(setup: Path) -> None:
+    """Install *setup* silently for the current user, check what it installed, self-test the
+    installed app, then uninstall it and check that nothing is left.
+
+    Meant for CI machines: it replaces, then removes, a copy installed for this user.
+    """
+    import winreg
+
+    app_id = re.search(r"^AppId=\{(\{[0-9A-F-]+\})", INSTALLER_SCRIPT.read_text("utf-8"), re.M)
+    if app_id is None:
+        raise SystemExit(f"No AppId in {INSTALLER_SCRIPT.name}")
+    entry = rf"Software\Microsoft\Windows\CurrentVersion\Uninstall\{app_id[1]}_is1"
+    # A per-user install, which needs no administrator rights.
+    folder = Path(os.environ["LOCALAPPDATA"]) / "Programs" / APP_NAME
+    exe = folder / f"{EXE_NAME}.exe"
+    uninstaller = folder / "unins000.exe"
+    start_menu = Path(os.environ["APPDATA"]) / "Microsoft" / "Windows" / "Start Menu" / "Programs"
+    shortcut = start_menu / f"{APP_NAME}.lnk"
+
+    def listed_version() -> str | None:
+        """The version "Apps & features" lists for the app, if it lists it."""
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, entry) as key:
+                return str(winreg.QueryValueEx(key, "DisplayVersion")[0])
+        except FileNotFoundError:
+            return None
+
+    REPORTS.mkdir(parents=True, exist_ok=True)
+    print(f"Installer test: {setup.name}", flush=True)
+    quiet = ("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART")
+    run(setup, *quiet, f"/LOG={REPORTS / 'installer-install.log'}")
+    problems = [f"missing {path}" for path in (exe, uninstaller, shortcut) if not path.is_file()]
+    if (listed := listed_version()) != __version__:
+        problems.append(f"Apps & features lists version {listed}, not {__version__}")
+    if problems:
+        raise SystemExit("Installer test failed: " + "; ".join(problems))
+    self_test(exe, f"windows-installed-{machine()}")
+
+    run(uninstaller, *quiet, f"/LOG={REPORTS / 'installer-uninstall.log'}")
+    # The uninstaller hands over to a copy of itself and may return before it is done.
+    deadline = time.monotonic() + 120
+    while (folder.exists() or shortcut.exists() or listed_version()) and (
+        time.monotonic() < deadline
+    ):
+        time.sleep(1)
+    leftovers = [str(path) for path in (folder, shortcut) if path.exists()]
+    if listed_version() is not None:
+        leftovers.append(rf"HKCU\{entry}")
+    if leftovers:
+        raise SystemExit("Uninstalling left behind: " + ", ".join(leftovers))
+    print("Installer test: installed, self-tested and uninstalled cleanly.", flush=True)
 
 
 # ----------------------------------------------------------------------------- macOS
@@ -375,6 +431,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--no-test", action="store_true", help="skip the frozen self-test")
     parser.add_argument("--no-appimage", action="store_true", help="Linux: skip the AppImage")
+    parser.add_argument(
+        "--test-installer",
+        action="store_true",
+        help="Windows: install the installer, self-test the installed app and uninstall it "
+        "(for CI machines: it replaces a copy installed for this user)",
+    )
     args = parser.parse_args()
 
     started = time.monotonic()
@@ -385,6 +447,11 @@ def main() -> int:
 
     if sys.platform == "win32":
         packages = package_windows(output)
+        if args.test_installer:
+            setup = next((p for p in packages if p.name.endswith("-Setup.exe")), None)
+            if setup is None:
+                raise SystemExit("No installer to test: Inno Setup (ISCC.exe) was not found")
+            test_windows_installer(setup)
     elif sys.platform == "darwin":
         packages = package_macos(output)
     else:

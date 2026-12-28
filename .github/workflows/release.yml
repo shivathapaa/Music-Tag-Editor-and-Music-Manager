@@ -111,6 +111,9 @@ jobs:
         run: |
           if [ "$RUNNER_OS" = "Linux" ]; then
             xvfb-run -a uv run python scripts/build.py
+          elif [ "$RUNNER_OS" = "Windows" ]; then
+            # Also install the installer the way a user would, test that app, then uninstall.
+            uv run python scripts/build.py --test-installer
           else
             uv run python scripts/build.py
           fi
