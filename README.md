@@ -24,6 +24,11 @@
   </picture>
 </p>
 
+<p align="center">
+  From the same developer: <a href="#play-your-library-with-nadira"><b>Nadira</b></a>, a music
+  player for the music you own – on Windows, Linux and the web.
+</p>
+
 ## Download
 
 | System | Download | Notes |
@@ -133,6 +138,33 @@ Music Tag Editor works offline. The only network request it makes is an optional
 new version, at most once a day: it asks GitHub for the latest release of this repository and
 sends nothing about you or your music. Turn it off in **Settings**. The audio player opens
 files on your computer only, so a song file cannot make the app go online.
+
+## Play your library with Nadira
+
+<p align="center">
+  <a href="https://nadira-music.web.app/"><img src="https://nadira-music.web.app/assets/og/nadira.jpg" alt="Nadira on a computer, a browser, an iPad, an iPhone, two watches, an Android phone and a car's screen, under the words: Play the music you own." width="720"></a>
+</p>
+
+[Nadira](https://nadira-music.web.app/) is a music player for the music you own, from the
+developer of Music Tag Editor. It builds its library from your files and their tags, so the tags
+you fix here are what you browse there: songs, albums, artists, genres, years and folders. No
+internet needed, no streaming catalog and no account.
+
+- Gapless playback, crossfade, ReplayGain and a 10-band equalizer
+- Synced lyrics from your files or LRCLIB, and an editor to time your own
+- Smart playlists, listening insights and Now Playing styles
+- Your library, playlists and listening history stay on your device
+
+| System | Get Nadira |
+|---|---|
+| **Windows** 10 (1809) or later, 64-bit | [Microsoft Store](https://apps.microsoft.com/detail/9P7TQXPVGRX7) |
+| **Linux** x86-64 (Debian 12, Ubuntu 22.04, Fedora 36 or newer) | [.deb, .rpm or AppImage](https://nadira-music.web.app/download/#linux) |
+| **The web**: Chrome, Edge, Firefox or Safari on a computer | [Open Nadira on the web](https://nadira-app.web.app/) |
+| **iPhone, iPad and Mac** | Coming soon to the App Store |
+| **Android** | Coming soon to Google Play |
+
+Nadira is free to download, with an optional [Nadira Premium](https://nadira-music.web.app/premium/).
+Every platform and download is on [nadira-music.web.app/download](https://nadira-music.web.app/download/).
 
 ## Build from source
 
