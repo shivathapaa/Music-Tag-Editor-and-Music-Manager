@@ -12,7 +12,14 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import Qt, QThreadPool
-from PySide6.QtWidgets import QLineEdit, QMessageBox, QPushButton
+from PySide6.QtWidgets import (
+    QApplication,
+    QLineEdit,
+    QMessageBox,
+    QPushButton,
+    QToolBar,
+    QToolButton,
+)
 from pytestqt.qtbot import QtBot
 
 from music_tag_editor import APP_NAME, paths
@@ -27,7 +34,7 @@ from music_tag_editor.ui.dialogs import HistoryDialog
 from music_tag_editor.ui.field_widgets import MIXED_PLACEHOLDER
 from music_tag_editor.ui.main_window import MainWindow
 from music_tag_editor.ui.tools.duplicates import TRASH_NAME
-from music_tag_editor.ui.tools.rename import RenameDialog
+from music_tag_editor.ui.tools.rename import OrganizeDialog, RenameDialog
 
 from .conftest import FakeTrash, build_library, close_window, open_library, wait_idle
 
@@ -83,6 +90,20 @@ def title_field(window: MainWindow) -> QLineEdit:
 
 def library_paths(window: MainWindow) -> list[str]:
     return sorted(t.path for t in window.model.all_tracks())
+
+
+def toolbar_buttons(window: MainWindow) -> dict[str, QToolButton]:
+    """The main toolbar's buttons, by label, apart from those moved into its » menu."""
+    toolbar = window.findChild(QToolBar, "main-toolbar")
+    assert isinstance(toolbar, QToolBar)
+    buttons = (toolbar.widgetForAction(action) for action in toolbar.actions())
+    return {b.text(): b for b in buttons if isinstance(b, QToolButton) and b.isVisible()}
+
+
+def resize(qtbot: QtBot, window: MainWindow, width: int) -> None:
+    window.resize(width, 800)
+    qtbot.waitUntil(lambda: window.width() == width)
+    QApplication.processEvents()  # lay out the toolbars
 
 
 def answer_message_boxes(
@@ -161,6 +182,69 @@ def test_reload_picks_up_added_and_removed_files(
     assert window.model.rowCount() == len(FILES)
 
 
+# ------------------------------------------------------------------------------ toolbar
+#: The tools' toolbar labels and their names in the Tools menu.
+TOOLS = {
+    "Rename": "Rename Files…",
+    "Organize": "Organize into Folders…",
+    "Tags from Names": "Tags from File Names…",
+    "Tag Tools": "Tag Tools…",
+    "Duplicates": "Find Duplicates…",
+    "Sort by Type": "Sort Files by Type…",
+}
+
+
+def test_every_tool_has_a_toolbar_button(
+    qtbot: QtBot,
+    window: MainWindow,
+    music: tuple[Path, dict[str, str]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    resize(qtbot, window, 1800)
+    buttons = toolbar_buttons(window)
+    assert {label: buttons[label].defaultAction().text() for label in TOOLS} == TOOLS
+    assert all(buttons[label].toolTip() for label in TOOLS)  # says what the tool does
+    # Before a library is open, only Sort Files by Type has files to work on.
+    assert [label for label in TOOLS if buttons[label].isEnabled()] == ["Sort by Type"]
+
+    open_library(qtbot, window, music[0])
+    assert all(buttons[label].isEnabled() for label in TOOLS)
+    opened: list[object] = []
+    monkeypatch.setattr(OrganizeDialog, "exec", lambda dialog: opened.append(dialog) or 0)
+    qtbot.mouseClick(buttons["Organize"], Qt.MouseButton.LeftButton)
+    assert [type(dialog) for dialog in opened] == [OrganizeDialog]
+
+
+def test_a_narrow_window_keeps_the_search_and_tucks_tools_away(
+    qtbot: QtBot, window: MainWindow
+) -> None:
+    resize(qtbot, window, 800)
+    assert not set(TOOLS) <= set(toolbar_buttons(window))  # some are in the » menu
+    assert window.search.isVisible()
+    assert window.search.width() >= window.search.minimumWidth()
+    assert window.search.placeholderText() == "Search"
+
+    resize(qtbot, window, 1800)
+    assert set(TOOLS) <= set(toolbar_buttons(window))
+    assert window.search.width() == window.search.maximumWidth()
+    assert window.search.placeholderText() == "Search  (artist:name  -word  year:>2000)"
+
+
+def test_toolbars_hidden_in_an_older_version_come_back(qtbot: QtBot, settings: Settings) -> None:
+    old = MainWindow(settings)
+    old.show()
+    for toolbar in old.findChildren(QToolBar):
+        toolbar.hide()
+    close_window(qtbot, old)  # remembers the window's layout
+
+    window = MainWindow(settings)
+    window.show()
+    try:
+        assert all(toolbar.isVisible() for toolbar in window.findChildren(QToolBar))
+    finally:
+        close_window(qtbot, window)
+
+
 # ------------------------------------------------------------------------ tag editing
 def test_edit_title_save_and_undo(qtbot: QtBot, window: MainWindow, loaded: dict[str, str]) -> None:
     path = loaded[FIRST]
@@ -183,6 +267,8 @@ def test_edit_title_save_and_undo(qtbot: QtBot, window: MainWindow, loaded: dict
     assert title.text() == "Premier"
     assert window.act_undo.isEnabled()
     assert window.act_undo.text() == "Undo Save"
+    # The toolbar button keeps its short name; its tooltip says what it undoes.
+    assert toolbar_buttons(window)["Undo"].toolTip() == "Undo Save"
 
     window.undo()
     wait_idle(qtbot, window)

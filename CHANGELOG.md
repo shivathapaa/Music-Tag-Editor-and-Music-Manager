@@ -6,6 +6,12 @@ All notable changes to Music Tag Editor are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Every tool now has a button on the toolbar: Rename, Organize, Tags from Names, Tag Tools,
+  Duplicates and Sort by Type. When the window is too narrow for all of them, the last ones move
+  into the toolbar's » menu; the search box always stays.
+
 ### Fixed
 
 - On macOS, the File section of the tag editor (format, bitrate, duration, size, date modified

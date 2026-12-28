@@ -159,7 +159,8 @@ can be added to files that had none, and file tools show a preview and can be un
 
 The "Music Manager", "Filter Files" and "Filter Duplicates" windows, which started out as the
 separate Music Manager app, became **Organize into Folders**, **Sort Files by Type** and **Find
-Duplicates**. The source code of version 1 and of Music Manager remains in the git history.
+Duplicates**, each with a button on the toolbar. The source code of version 1 and of Music
+Manager remains in the git history.
 
 ## Roadmap
 

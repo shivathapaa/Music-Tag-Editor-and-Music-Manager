@@ -11,7 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from PySide6.QtCore import QObject, QPoint, Qt, QTimer, Signal
+from PySide6.QtCore import QObject, QPoint, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QAction,
     QCloseEvent,
@@ -20,12 +20,14 @@ from PySide6.QtGui import (
     QGuiApplication,
     QKeyEvent,
     QKeySequence,
+    QResizeEvent,
 )
 from PySide6.QtWidgets import (
     QApplication,
     QDockWidget,
     QFileDialog,
     QFrame,
+    QHBoxLayout,
     QLabel,
     QLineEdit,
     QMainWindow,
@@ -113,8 +115,30 @@ class _LogBridge(QObject, logging.Handler):
 
 
 class SearchField(QLineEdit):
+    """The library search. Its placeholder shows a few filters when there is room for them."""
+
     escape_pressed = Signal()
     down_pressed = Signal()
+
+    PLACEHOLDER = "Search  (artist:name  -word  year:>2000)"
+    SHORT_PLACEHOLDER = "Search"
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setMinimumWidth(200)
+        self.setMaximumWidth(460)
+        self.setPlaceholderText(self.PLACEHOLDER)
+
+    def sizeHint(self) -> QSize:
+        return QSize(self.maximumWidth(), super().sizeHint().height())
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        # The search icon sits at the start and the clear button at the end, each about as
+        # wide as the field is high.
+        room = self.width() - 2 * self.height()
+        long_fits = self.fontMetrics().horizontalAdvance(self.PLACEHOLDER) <= room
+        self.setPlaceholderText(self.PLACEHOLDER if long_fits else self.SHORT_PLACEHOLDER)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
         if event.key() == Qt.Key.Key_Escape:
@@ -237,12 +261,16 @@ class MainWindow(QMainWindow):
         shortcut: QKeySequence | QKeySequence.StandardKey | str | list[QKeySequence] | None = None,
         *,
         icon: str | None = None,
+        label: str | None = None,
         tip: str | None = None,
         role: QAction.MenuRole | None = None,
     ) -> QAction:
+        """An action named *text* in menus and *label* (if given) on the toolbar."""
         action = QAction(text, self)
         if icon:
             action.setIcon(icons.icon(icon))
+        if label:
+            action.setIconText(label)
         if isinstance(shortcut, (list, QKeySequence.StandardKey)):
             action.setShortcuts(shortcut)
         elif shortcut is not None:
@@ -298,7 +326,8 @@ class MainWindow(QMainWindow):
             "Save", self.save, std.Save, icon="save", tip="Write the changes to the files"
         )
         self.act_revert = a("Revert Changes", self.editor.revert, icon="revert")
-        self.act_undo = a("Undo", self.undo, std.Undo, icon="undo")
+        # The menu says what will be undone; the toolbar button keeps its short name.
+        self.act_undo = a("Undo", self.undo, std.Undo, icon="undo", label="Undo")
         self.act_history = a("Operation History…", self.show_history)
         self.act_find = a("Find", self.focus_search, std.Find, icon="search")
         self.act_trash = a(
@@ -309,14 +338,49 @@ class MainWindow(QMainWindow):
         )
         self.act_copy_path = a("Copy File Path", self.copy_paths, icon="copy")
 
-        self.act_rename = a("Rename Files…", lambda: self.open_tool(RenameDialog), "Ctrl+Shift+N")
-        self.act_organize = a("Organize into Folders…", lambda: self.open_tool(OrganizeDialog))
-        self.act_from_filename = a(
-            "Tags from File Names…", lambda: self.open_tool(TagsFromFilenameDialog)
+        self.act_rename = a(
+            "Rename Files…",
+            lambda: self.open_tool(RenameDialog),
+            "Ctrl+Shift+N",
+            icon="rename",
+            label="Rename",
+            tip="Rename files from their tags",
         )
-        self.act_tag_tools = a("Tag Tools…", lambda: self.open_tool(TagToolsDialog), "Ctrl+T")
-        self.act_duplicates = a("Find Duplicates…", lambda: self.open_tool(DuplicatesDialog))
-        self.act_sort_files = a("Sort Files by Type…", lambda: self.open_tool(SortFilesDialog))
+        self.act_organize = a(
+            "Organize into Folders…",
+            lambda: self.open_tool(OrganizeDialog),
+            icon="organize",
+            label="Organize",
+            tip="Move or copy files into folders named after their artist, album and more",
+        )
+        self.act_from_filename = a(
+            "Tags from File Names…",
+            lambda: self.open_tool(TagsFromFilenameDialog),
+            icon="from-filename",
+            label="Tags from Names",
+            tip="Fill in tags from the file names",
+        )
+        self.act_tag_tools = a(
+            "Tag Tools…",
+            lambda: self.open_tool(TagToolsDialog),
+            "Ctrl+T",
+            icon="tag-tools",
+            tip="Fix capitalization, find and replace, clean up spaces and number tracks",
+        )
+        self.act_duplicates = a(
+            "Find Duplicates…",
+            lambda: self.open_tool(DuplicatesDialog),
+            icon="duplicates",
+            label="Duplicates",
+            tip="Find copies of the same song and keep the best one",
+        )
+        self.act_sort_files = a(
+            "Sort Files by Type…",
+            lambda: self.open_tool(SortFilesDialog),
+            icon="sort-files",
+            label="Sort by Type",
+            tip="Move or copy files of chosen types, such as images or playlists, to a folder",
+        )
 
         self.act_play = a("Play / Pause", self.play_pause, "Space", icon="play")
         self.act_next = a("Next Track", self.player.next, "Ctrl+Right", icon="next")
@@ -400,28 +464,42 @@ class MainWindow(QMainWindow):
         help_menu.addAction(self.act_about)
         help_menu.addAction(self.act_about_qt)
 
-    def _build_toolbar(self) -> None:
-        toolbar = QToolBar("Main Toolbar", self)
-        toolbar.setObjectName("main-toolbar")
+    def _new_toolbar(self, title: str, name: str) -> QToolBar:
+        toolbar = QToolBar(title, self)
+        toolbar.setObjectName(name)
         toolbar.setMovable(False)
         toolbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        toolbar.addAction(self.act_open)
-        toolbar.addAction(self.act_reload)
+        toolbar.toggleViewAction().setVisible(False)  # can't be hidden, so can't get lost
+        self.addToolBar(toolbar)
+        return toolbar
+
+    def _build_toolbar(self) -> None:
+        toolbar = self._new_toolbar("Main Toolbar", "main-toolbar")
+        toolbar.addActions([self.act_open, self.act_reload])
         toolbar.addSeparator()
-        toolbar.addAction(self.act_save)
-        toolbar.addAction(self.act_undo)
-        spacer = QWidget(toolbar)
-        spacer.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
-        toolbar.addWidget(spacer)
-        self.search = SearchField(toolbar)
-        self.search.setPlaceholderText("Search  (artist:name  -word  year:>2000)")
+        toolbar.addActions([self.act_save, self.act_undo])
+        toolbar.addSeparator()
+        # Every tool in plain sight, not only in the Tools menu and the table's context menu.
+        toolbar.addActions(
+            [self.act_rename, self.act_organize, self.act_from_filename, self.act_tag_tools]
+        )
+        toolbar.addSeparator()
+        toolbar.addActions([self.act_duplicates, self.act_sort_files])
+
+        # The search has a toolbar of its own. A toolbar that is too short for its buttons moves
+        # the last ones into a » menu: that may happen to tools, never to the search. The main
+        # toolbar gets its room first; the search fills the rest, at the right-hand end.
+        search_bar = self._new_toolbar("Search", "search-toolbar")
+        holder = QWidget(search_bar)
+        holder.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        row = QHBoxLayout(holder)
+        row.setContentsMargins(0, 0, 0, 0)
+        self.search = SearchField(holder)
         self.search.setClearButtonEnabled(True)
         self.search.setToolTip(SEARCH_HELP)
         self.search.addAction(icons.icon("search"), QLineEdit.ActionPosition.LeadingPosition)
-        self.search.setMinimumWidth(320)
-        self.search.setMaximumWidth(460)
-        toolbar.addWidget(self.search)
-        self.addToolBar(toolbar)
+        row.addWidget(self.search, 0, Qt.AlignmentFlag.AlignRight)
+        search_bar.addWidget(holder)
         self._search_timer = QTimer(self)
         self._search_timer.setSingleShot(True)
         self._search_timer.setInterval(180)
@@ -485,6 +563,8 @@ class MainWindow(QMainWindow):
         state = s.get_bytes("window/state")
         if state is not None:
             self.restoreState(state)
+        for toolbar in self.findChildren(QToolBar):
+            toolbar.show()  # 2.0.0 let you hide them; now they hold the tools and the search
         splitter = s.get_bytes("window/splitter")
         if splitter is not None:
             self.splitter.restoreState(splitter)
