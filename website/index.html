@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Music Tag Editor: a free tag editor for Windows, macOS and Linux</title>
+  <meta name="description" content="Fix the tags, cover art and file names of a whole music library at once. Music Tag Editor is free and open source, for Windows, macOS and Linux.">
+  <link rel="canonical" href="https://shivathapaa.github.io/Music-Tag-Editor-and-Music-Manager/">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#a9cfff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#2b4a76" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="download.js" defer></script>
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Music Tag Editor">
+  <meta property="og:description" content="Fix the tags, cover art and file names of a whole music library at once. Free and open source, for Windows, macOS and Linux.">
+  <meta property="og:url" content="https://shivathapaa.github.io/Music-Tag-Editor-and-Music-Manager/">
+  <meta property="og:image" content="https://shivathapaa.github.io/Music-Tag-Editor-and-Music-Manager/card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Music Tag Editor: a music library in a table, with the cover art and tags of one song beside it.">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Music Tag Editor",
+    "url": "https://shivathapaa.github.io/Music-Tag-Editor-and-Music-Manager/",
+    "description": "A free, open-source desktop app that fixes the tags, cover art and file names of a whole music library.",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Windows, macOS, Linux",
+    "downloadUrl": "https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager/releases/latest",
+    "license": "https://spdx.org/licenses/GPL-3.0-or-later",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "author": { "@type": "Person", "name": "Shiva Thapa", "url": "https://shiva-thapa.com.np" },
+    "sameAs": [
+      "https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager",
+      "https://shiva-thapa.com.np/products/music-tag-editor"
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the content</a>
+
+  <div class="opening">
+    <header class="menu">
+      <a class="name" href="./" rel="home"><img src="icon.svg" alt="" width="40" height="40">Music Tag Editor</a>
+      <nav aria-label="On this page">
+        <a href="#names">What it does</a>
+        <a href="#help">Help</a>
+        <a href="https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager">GitHub</a>
+      </nav>
+    </header>
+
+    <main id="main" class="hero">
+      <div class="words">
+        <h1>Fix a whole music library at once</h1>
+        <p>Music Tag Editor puts the right tags, cover art and file names on the music you keep. Free and
+          open source, for Windows, macOS and Linux.</p>
+        <p class="act"><a class="button" href="#download" data-download>Download</a></p>
+      </div>
+      <figure class="window">
+        <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>Music — Music Tag Editor</span></div>
+        <picture>
+          <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="images/library-close-dark.webp" width="706" height="1010">
+          <source media="(max-width: 640px)" srcset="images/library-close-light.webp" width="706" height="1010">
+          <source media="(prefers-color-scheme: dark)" srcset="images/library-dark.webp" width="1800" height="1240">
+          <img src="images/library-light.webp" width="1800" height="1240" fetchpriority="high"
+            alt="Music Tag Editor: a music library in a table and, beside it, the cover art and tags of the selected song, “Northern Lights” by The Paper Lanterns.">
+        </picture>
+      </figure>
+    </main>
+  </div>
+
+  <section id="names" class="names" aria-labelledby="names-title">
+    <h2 id="names-title">File names, made from the tags</h2>
+    <p class="lead">Choose a pattern to see what each of these files would be called.</p>
+    <fieldset class="patterns">
+      <legend>Pattern</legend>
+      <label><input type="radio" name="pattern" value="1" checked><span>Number and title <code>{track:02} {title}</code></span></label>
+      <label><input type="radio" name="pattern" value="2"><span>Artist and title <code>{first_artist} - {title}</code></span></label>
+      <label><input type="radio" name="pattern" value="3"><span>Into folders <code>{albumartist}/{year} - {album}/{track:02} {title}</code></span></label>
+    </fieldset>
+    <table class="preview">
+      <thead><tr><th scope="col">Current name</th><th scope="col">New name</th></tr></thead>
+      <tbody>
+        <tr data-title="Paper Boats" data-artist="The Paper Lanterns" data-album="Northern Lights" data-albumartist="The Paper Lanterns" data-track="2" data-year="2019">
+          <th scope="row">track03.mp3</th>
+          <td><span data-pattern="1">02 Paper Boats.mp3</span><span data-pattern="2">The Paper Lanterns - Paper Boats.mp3</span><span data-pattern="3">The Paper Lanterns/2019 - Northern Lights/02 Paper Boats.mp3</span></td>
+        </tr>
+        <tr data-title="Rain on Lark Street" data-artist="Mara Quinn feat. Ellis" data-album="Small Hours" data-albumartist="Mara Quinn" data-track="3" data-year="2021">
+          <th scope="row">rain_on_lark_street (1).mp3</th>
+          <td><span data-pattern="1">03 Rain on Lark Street.mp3</span><span data-pattern="2">Mara Quinn - Rain on Lark Street.mp3</span><span data-pattern="3">Mara Quinn/2021 - Small Hours/03 Rain on Lark Street.mp3</span></td>
+        </tr>
+        <tr data-title="Signal" data-artist="Orbital Tides" data-album="Signal / Noise" data-albumartist="Orbital Tides" data-track="2" data-year="2023">
+          <th scope="row">ORBITAL TIDES-signal-FINAL.m4a</th>
+          <td><span data-pattern="1">02 Signal.m4a</span><span data-pattern="2">Orbital Tides - Signal.m4a</span><span data-pattern="3">Orbital Tides/2023 - Signal - Noise/02 Signal.m4a</span></td>
+        </tr>
+        <tr data-title="Late Bloom" data-artist="The Saturdays Club" data-album="Summer Mixtape Vol. 2" data-albumartist="Various Artists" data-track="3" data-year="2022">
+          <th scope="row">AUD-20221104-0007.ogg</th>
+          <td><span data-pattern="1">03 Late Bloom.ogg</span><span data-pattern="2">The Saturdays Club - Late Bloom.ogg</span><span data-pattern="3">Various Artists/2022 - Summer Mixtape Vol. 2/03 Late Bloom.ogg</span></td>
+        </tr>
+        <tr data-title="Last Ferry Home" data-artist="The Paper Lanterns" data-album="Northern Lights" data-albumartist="The Paper Lanterns" data-track="7" data-year="2019">
+          <th scope="row">last ferry home - Copy.flac</th>
+          <td><span data-pattern="1">07 Last Ferry Home.flac</span><span data-pattern="2">The Paper Lanterns - Last Ferry Home.flac</span><span data-pattern="3">The Paper Lanterns/2019 - Northern Lights/07 Last Ferry Home.flac</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note">The songs are made up; the new names are what the app gives them. It works the other way too, and fills in
+      missing tags from file names.</p>
+  </section>
+
+  <section class="several" aria-labelledby="several-title">
+    <figure class="window">
+      <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>Music — Music Tag Editor</span></div>
+      <picture>
+        <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="images/several-close-dark.webp" width="706" height="1090">
+        <source media="(max-width: 640px)" srcset="images/several-close-light.webp" width="706" height="1090">
+        <source media="(prefers-color-scheme: dark)" srcset="images/several-dark.webp" width="1800" height="1320">
+        <img src="images/several-light.webp" width="1800" height="1320" loading="lazy"
+          alt="Four songs of a compilation selected. Their title and artist fields say “Multiple values”; the cover, album, genre and year they share are filled in.">
+      </picture>
+    </figure>
+    <div class="words">
+      <h2 id="several-title">Edit one song or hundreds</h2>
+      <p>Select any songs and type. Where they differ, a field says “Multiple values”. Only the fields you
+        change are written, so everything else stays as it was.</p>
+      <p>Covers work the same way: add, replace, paste, drag in, export or remove one for every song you
+        selected.</p>
+    </div>
+  </section>
+
+  <section class="search" aria-labelledby="search-title">
+    <h2 id="search-title">Find what needs fixing</h2>
+    <table>
+      <thead><tr><th scope="col">Type</th><th scope="col">To find</th></tr></thead>
+      <tbody>
+        <tr><td><code>missing:art</code></td><td>songs without a cover</td></tr>
+        <tr><td><code>format:mp3 bitrate:&lt;192</code></td><td>MP3 files under 192 kbps</td></tr>
+        <tr><td><code>artist:queen year:&lt;1980 -live</code></td><td>Queen before 1980, without the live ones</td></tr>
+        <tr><td><code>beyonce</code></td><td>Beyoncé too: accents and capitals don’t matter</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="copies" aria-labelledby="copies-title">
+    <div class="words">
+      <h2 id="copies-title">Keep the best copy</h2>
+      <p>Find Duplicates spots the same song even when one says “Remastered” or “feat. Someone”. It keeps
+        the better copy, in bold, and checks the others for you to move to a folder or the Trash.</p>
+    </div>
+    <figure class="window">
+      <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>Find Duplicates</span></div>
+      <picture>
+        <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="images/duplicates-close-dark.webp" width="798" height="360">
+        <source media="(max-width: 640px)" srcset="images/duplicates-close-light.webp" width="798" height="360">
+        <source media="(prefers-color-scheme: dark)" srcset="images/duplicates-dark.webp" width="1700" height="902">
+        <img src="images/duplicates-light.webp" width="1700" height="902" loading="lazy"
+          alt="Find Duplicates: three songs that are there twice. The better copy of each is in bold, and the other one is checked.">
+      </picture>
+    </figure>
+  </section>
+
+  <section class="safe" aria-labelledby="safe-title">
+    <h2 id="safe-title">Nothing changes until you say so</h2>
+    <div class="words">
+      <p>Every tool lists what it will do to each file before it does it, and never overwrites one.</p>
+      <p>Changed your mind? Undo a tag edit while the app is open. Renames and moves can be undone days
+        later, from the Operation History.</p>
+    </div>
+    <figure class="window">
+      <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>Organize into Folders</span></div>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="images/organize-dark.webp" width="1500" height="1193">
+        <img src="images/organize-light.webp" width="1500" height="1193" loading="lazy"
+          alt="Organize into Folders: patterns for the folders and file names above a list of where each file is now and where it would go.">
+      </picture>
+    </figure>
+  </section>
+
+  <section class="more" aria-labelledby="more-title">
+    <h2 id="more-title">What else it does</h2>
+    <dl>
+      <div><dt>Tag Tools</dt><dd>Fix capitalization, find and replace, clean up spaces and number tracks.</dd></div>
+      <div><dt>Sort Files by Type</dt><dd>Move lossless audio, images, playlists or any kind you choose out of one folder and into another.</dd></div>
+      <div><dt>A player</dt><dd>Listen to the song you are tagging, in every format the app reads.</dd></div>
+      <div><dt>Big libraries</dt><dd>Songs appear while the folder is still being read, and a library you open again loads faster.</dd></div>
+      <div><dt>Formats</dt><dd>MP3, M4A and M4B (AAC and ALAC), FLAC, Ogg Vorbis, Opus, WAV, AIFF, WMA, WavPack, Monkey’s Audio, Musepack and DSF.</dd></div>
+    </dl>
+  </section>
+
+  <section id="download" class="download" aria-labelledby="download-title">
+    <h2 id="download-title">Download Music Tag Editor</h2>
+    <p class="lead">Free, with no account and no ads. These links always fetch the newest version.</p>
+    <ul class="systems">
+      <li data-system="windows">
+        <h3>Windows</h3>
+        <p>Windows 10 (1809) or later, 64-bit</p>
+        <p class="files"><a class="button" href="https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager/releases/latest/download/MusicTagEditor-Windows-x64-Setup.exe">Installer</a>
+          <a href="https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager/releases/latest/download/MusicTagEditor-Windows-x64-Portable.zip">Portable zip</a></p>
+      </li>
+      <li data-system="macos">
+        <h3>macOS</h3>
+        <p>macOS 15 Sequoia or later</p>
+        <p class="files"><a class="button" href="https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager/releases/latest/download/MusicTagEditor-macOS-AppleSilicon.dmg">Apple silicon</a>
+          <a href="https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager/releases/latest/download/MusicTagEditor-macOS-Intel.dmg">Intel</a></p>
+      </li>
+      <li data-system="linux">
+        <h3>Linux</h3>
+        <p>x86-64: Ubuntu 22.04, Debian 12, Fedora 36 or newer</p>
+        <p class="files"><a class="button" href="https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager/releases/latest/download/MusicTagEditor-Linux-x86_64.AppImage">AppImage</a>
+          <a href="https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager/releases/latest/download/MusicTagEditor-Linux-x86_64.deb">.deb</a>
+          <a href="https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager/releases/latest/download/MusicTagEditor-Linux-x86_64.tar.gz">.tar.gz</a></p>
+      </li>
+    </ul>
+    <details>
+      <summary>The first time you open it</summary>
+      <p>The app isn’t signed with a paid certificate yet, so your system asks you once.</p>
+      <ul>
+        <li><strong>Windows</strong> says “Windows protected your PC”. Click <em>More info</em>, then <em>Run anyway</em>.</li>
+        <li><strong>macOS</strong> says the app could not be verified. Open <em>System Settings</em>, then
+          <em>Privacy &amp; Security</em>, scroll down and click <em>Open Anyway</em>.</li>
+        <li><strong>Linux AppImage</strong>: make the file executable, then double-click it.</li>
+      </ul>
+      <p>Every release lists checksums, and you can confirm that GitHub built your download from this source.
+        <a href="https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager#download">How to check a download</a></p>
+    </details>
+  </section>
+
+  <section class="private" aria-labelledby="private-title">
+    <h2 id="private-title">Your music stays with you</h2>
+    <p>The app works offline. Once a day at most, it asks GitHub whether there is a newer version. That sends
+      nothing about you or your music, and you can turn it off. The source is open under the GNU General
+      Public License, so anyone can check.</p>
+  </section>
+
+  <section class="story" aria-labelledby="story-title">
+    <h2 id="story-title">It began with one library</h2>
+    <div class="words">
+      <p>I have collected music since late 2016, and I wanted my library just the way I love it. In early 2020
+        I started writing small Python scripts for it. The first renamed files, the next sorted them into
+        folders, and in time they got a window of their own and a tag editor.</p>
+      <p>I first shared them in September 2023, and Music Tag Editor followed that November. In December 2026
+        I wrote it again from scratch, for macOS and Linux as well as Windows.</p>
+      <p class="sign">Shiva Thapa, <a href="https://shiva-thapa.com.np/products/music-tag-editor">shiva-thapa.com.np</a></p>
+    </div>
+    <p class="nadira">To play what you’ve tagged, there is <a href="https://nadira-music.web.app/">Nadira</a>, my music
+      player for the music you own. It builds its library from the tags in your files.</p>
+  </section>
+
+  <section id="help" class="help" aria-labelledby="help-title">
+    <h2 id="help-title">Help</h2>
+    <ul>
+      <li><a href="https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager/issues">Ask a question or report a bug</a></li>
+      <li><a href="https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager#search">Every search filter, name pattern and shortcut</a></li>
+      <li><a href="https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager/blob/main/CHANGELOG.md">What changed in each version</a></li>
+      <li><a href="https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager#build-from-source">Build it from source</a></li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>Music Tag Editor is free software under the
+      <a href="https://github.com/shivathapaa/Music-Tag-Editor-and-Music-Manager/blob/main/LICENSE">GNU General Public License v3.0 or later</a>.
+      The typeface is Figtree, under the <a href="fonts/OFL.txt">SIL Open Font License</a>.</p>
+  </footer>
+</body>
+</html>

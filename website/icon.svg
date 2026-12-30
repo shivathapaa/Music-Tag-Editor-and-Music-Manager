@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Music Tag Editor app icon: a tag with a music note. Source for every icon size;
+     regenerate the bitmaps with `uv run python scripts/generate_icons.py`. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Music Tag Editor</title>
+  <defs>
+    <linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="64" y1="64" x2="960" y2="960">
+      <stop offset="0" stop-color="#8B5CF6"/>
+      <stop offset="1" stop-color="#2563EB"/>
+    </linearGradient>
+  </defs>
+  <rect x="64" y="64" width="896" height="896" rx="208" fill="url(#bg)"/>
+  <g transform="translate(512 512) scale(1.07) translate(-512 -512)">
+    <!-- the tag, pointing left before it is turned 40 degrees -->
+    <path transform="rotate(40 512 512)" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="48"
+          stroke-linejoin="round"
+          d="M 180 512 L 410 348 L 784 348 Q 844 348 844 408 L 844 616 Q 844 676 784 676 L 410 676 Z"/>
+    <!-- its hole, and an upright beamed note, both cut out in the background colour -->
+    <circle cx="346.5" cy="373.2" r="42" fill="url(#bg)"/>
+    <g fill="url(#bg)" transform="translate(603.9 589.1) scale(0.86) translate(39 2)">
+      <path d="M -84 -118 L 100 -156 L 100 -102 L -84 -64 Z"/>
+      <rect x="-84" y="-100" width="38" height="200" rx="8"/>
+      <rect x="62" y="-140" width="38" height="200" rx="8"/>
+      <ellipse cx="-112" cy="102" rx="66" ry="50" transform="rotate(-22 -112 102)"/>
+      <ellipse cx="34" cy="64" rx="66" ry="50" transform="rotate(-22 34 64)"/>
+    </g>
+  </g>
+</svg>
