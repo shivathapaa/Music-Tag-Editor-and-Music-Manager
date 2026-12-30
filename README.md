@@ -8,6 +8,8 @@
   Edit the tags, cover art and file names of your whole music library – fast, and with undo.
   <br>
   Free and open source, for Windows, macOS and Linux.
+  <br>
+  <a href="https://shivathapaa.github.io/Music-Tag-Editor-and-Music-Manager/">Website</a>
 </p>
 
 <p align="center">
